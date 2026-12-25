@@ -2,7 +2,7 @@ import * as z from "zod";
 import { MAX_GENERATED_TASKS } from "./prompt";
 import type { GeneratedTask } from "./types";
 
-/** "définir les règles" → "Définir les règles". */
+/** Uppercases the first letter: the model sometimes returns lowercase titles. */
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("fr-FR") + value.slice(1);
 
 const generatedTaskSchema = z.object({

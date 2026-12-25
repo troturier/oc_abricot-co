@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import type { User } from "@/lib/types";
 
-/** Avatar of the menu, linking to "Mon compte" (orange when the page is active). */
+/** Avatar of the menu, linking to the account page (orange when the page is active). */
 export function AccountLink({ user }: { user: User }) {
   const active = usePathname() === "/account";
   return (

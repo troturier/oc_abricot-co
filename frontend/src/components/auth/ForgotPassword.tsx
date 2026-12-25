@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 /**
  * The backend has no password reset route: instead of a dead link, the mockup's
- * "Mot de passe oublié ?" link reveals how to recover the account.
+ * "forgotten password" link reveals how to recover the account.
  */
 export function ForgotPassword() {
   const [open, setOpen] = useState(false);

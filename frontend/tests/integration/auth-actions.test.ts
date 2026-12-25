@@ -53,6 +53,21 @@ describe("auth Server Actions", () => {
     expect(cookieJar.get("abricot_session")).toBeUndefined();
   });
 
+  it("limits the login attempts per account", async () => {
+    server.use(http.post(`${API}/auth/login`, () => fail(401, "Email ou mot de passe incorrect")));
+    const attempt = () =>
+      login(INITIAL_ACTION_STATE, form({ email: "target@example.com", password: "bad" }));
+    for (let i = 0; i < 10; i += 1) {
+      await expect(attempt()).resolves.toMatchObject({
+        message: "Email ou mot de passe incorrect",
+      });
+    }
+    await expect(attempt()).resolves.toMatchObject({
+      status: "error",
+      message: expect.stringContaining("Trop de tentatives"),
+    });
+  });
+
   it("validates the form before calling the backend", async () => {
     const state = await login(INITIAL_ACTION_STATE, form({ email: "", password: "" }));
     expect(state.status).toBe("error");

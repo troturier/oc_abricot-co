@@ -3,7 +3,7 @@ import { Tag } from "@/components/ui/Tag";
 import { getDisplayName, pluralize } from "@/lib/format";
 import type { User } from "@/lib/types";
 
-/** Grey "Contributeurs — n personnes" band of the project page. */
+/** Grey band listing the contributors, at the top of the project page. */
 export function ContributorsBar({ owner, people }: { owner: User; people: User[] }) {
   return (
     <section

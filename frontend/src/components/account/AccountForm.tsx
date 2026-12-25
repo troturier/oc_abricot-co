@@ -12,8 +12,8 @@ import type { User } from "@/lib/types";
 import { PASSWORD_HINT } from "@/lib/validation";
 
 /**
- * Mockup "Mon compte". Changing the password requires the current one (backend
- * rule): the mockup's single "Mot de passe" field is split into "current" and "new".
+ * Mockup of the account page. Changing the password requires the current one (backend
+ * rule): the mockup's single password field is split into "current" and "new".
  */
 export function AccountForm({ user }: { user: User }) {
   // Controlled fields: React 19 resets uncontrolled inputs after every form action.

@@ -23,7 +23,7 @@ interface TaskFormModalProps {
   onClose: () => void;
 }
 
-/** Mockups "Modale création de tâche" and "Modale modifier une tâche". */
+/** Mockups of the task creation and edition modals. */
 export function TaskFormModal({ projectId, people, task, onClose }: TaskFormModalProps) {
   const action = task
     ? updateTask.bind(null, projectId, task.id)

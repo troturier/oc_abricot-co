@@ -6,6 +6,22 @@ import { retrieveSimilarTasks } from "./retrieval";
 import { AiError, toAiError } from "./errors";
 import type { ChatModel, ContextTask, GeneratedTask } from "./types";
 
+/** Maximum duration of a model call: the user must not wait forever. */
+const MODEL_TIMEOUT_MS = 45_000;
+
+/** Rejects when the promise takes too long (the LlamaIndex Mistral client has no timeout option). */
+async function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("AI provider timeout")), MODEL_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 interface GenerateParams {
   project: { name: string; description: string | null };
   existingTasks: ContextTask[];
@@ -27,7 +43,9 @@ export async function generateTaskSuggestions({
   embedModel,
 }: GenerateParams): Promise<{ tasks: GeneratedTask[]; contextTasks: ContextTask[] }> {
   try {
-    const contextTasks = await retrieveSimilarTasks(existingTasks, request, embedModel);
+    const contextTasks = await withTimeout(
+      retrieveSimilarTasks(existingTasks, request, embedModel),
+    );
     const messages = [
       { role: "system" as const, content: SYSTEM_PROMPT },
       {
@@ -43,7 +61,7 @@ export async function generateTaskSuggestions({
     ];
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
-      const response = await llm.chat({ messages });
+      const response = await withTimeout(llm.chat({ messages }));
       try {
         return {
           tasks: parseGeneratedTasks(contentToText(response.message.content)),

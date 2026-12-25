@@ -61,17 +61,55 @@ describe("updateAccount", () => {
     expect(state.status).toBe("success");
   });
 
-  it("surfaces a wrong current password", async () => {
+  it("surfaces a wrong current password without closing the session (backend 401)", async () => {
     signIn();
     server.use(
       http.get(`${API}/auth/profile`, () => ok({ user: alice })),
-      http.put(`${API}/auth/password`, () => fail(400, "Mot de passe actuel incorrect")),
+      http.put(`${API}/auth/password`, () =>
+        fail(401, "Mot de passe actuel incorrect", undefined, "INVALID_CURRENT_PASSWORD"),
+      ),
     );
     const state = await updateAccount(
       INITIAL_ACTION_STATE,
       form({ ...unchanged, currentPassword: "wrong", newPassword: "N3w@Password" }),
     );
     expect(state).toMatchObject({ status: "error", message: "Mot de passe actuel incorrect" });
+  });
+
+  it("tells that the profile was saved when only the password change fails", async () => {
+    signIn();
+    server.use(
+      http.get(`${API}/auth/profile`, () => ok({ user: alice })),
+      http.put(`${API}/auth/profile`, () => ok({ user: alice })),
+      http.put(`${API}/auth/password`, () =>
+        fail(401, "Mot de passe actuel incorrect", undefined, "INVALID_CURRENT_PASSWORD"),
+      ),
+    );
+    const state = await updateAccount(
+      INITIAL_ACTION_STATE,
+      form({
+        ...unchanged,
+        firstName: "Alicia",
+        currentPassword: "wrong",
+        newPassword: "N3w@Password",
+      }),
+    );
+    expect(state).toMatchObject({
+      status: "error",
+      message: expect.stringMatching(
+        /^Informations enregistrées, .*Mot de passe actuel incorrect$/,
+      ),
+    });
+  });
+
+  it("refuses to clear an existing name", async () => {
+    signIn();
+    server.use(http.get(`${API}/auth/profile`, () => ok({ user: alice })));
+    const state = await updateAccount(
+      INITIAL_ACTION_STATE,
+      form({ ...unchanged, firstName: "", lastName: "" }),
+    );
+    expect(state.status === "error" && state.fieldErrors?.firstName).toBeTruthy();
   });
 
   it("redirects to the session reset route when the backend rejects the token", async () => {

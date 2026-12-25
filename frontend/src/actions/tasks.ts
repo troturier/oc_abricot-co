@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { readList, readText, toErrorState, validationError } from "@/lib/action-helpers";
 import type { ActionState } from "@/lib/action-state";
 import { authedRequest } from "@/lib/auth/dal";
-import type { Task, TaskStatus } from "@/lib/types";
+import type { Task } from "@/lib/types";
 import { commentSchema, taskSchema, toFieldErrors } from "@/lib/validation";
 
 const tasksPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/tasks`;
@@ -46,11 +47,19 @@ export async function createTask(
       method: "POST",
       body: fields,
     });
+    let message = "Tâche créée.";
     if (status !== "TODO") {
-      await authedRequest(taskPath(projectId, task.id), { method: "PUT", body: { status } });
+      try {
+        await authedRequest(taskPath(projectId, task.id), { method: "PUT", body: { status } });
+      } catch (error) {
+        unstable_rethrow(error);
+        console.error(error);
+        // The task exists: reporting a failure would lead the user to create it twice.
+        message = "Tâche créée, mais son statut n'a pas pu être enregistré.";
+      }
     }
     revalidateTaskPages(projectId);
-    return { status: "success", message: "Tâche créée.", id: task.id };
+    return { status: "success", message, id: task.id };
   } catch (error) {
     return toErrorState(error, "La création de la tâche a échoué.");
   }
@@ -71,20 +80,6 @@ export async function updateTask(
     return { status: "success", message: "Tâche modifiée.", id: taskId };
   } catch (error) {
     return toErrorState(error, "La modification de la tâche a échoué.");
-  }
-}
-
-export async function updateTaskStatus(
-  projectId: string,
-  taskId: string,
-  status: TaskStatus,
-): Promise<ActionState> {
-  try {
-    await authedRequest(taskPath(projectId, taskId), { method: "PUT", body: { status } });
-    revalidateTaskPages(projectId);
-    return { status: "success", message: "Statut mis à jour." };
-  } catch (error) {
-    return toErrorState(error, "La mise à jour du statut a échoué.");
   }
 }
 

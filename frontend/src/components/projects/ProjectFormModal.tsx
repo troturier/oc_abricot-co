@@ -21,7 +21,7 @@ interface ProjectFormModalProps {
   canDelete?: boolean;
 }
 
-/** Mockups "Modale création projet" and "Modale modifier projet". */
+/** Mockups of the project creation and edition modals. */
 export function ProjectFormModal({ open, onClose, project, canDelete }: ProjectFormModalProps) {
   const router = useRouter();
   const action = project ? updateProject.bind(null, project.id) : createProject;

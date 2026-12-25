@@ -21,7 +21,7 @@ const toDraft = (task: GeneratedTask): DraftTask => ({
 });
 
 /**
- * Mockups "Modale création de tâche IA" (empty) and "Modale liste de tâche IA".
+ * Mockups design/screens/modale-cr-ation-de-t-che-ia.png (empty) and modale-liste-de-t-che-ia.png.
  * The user describes the tasks, reviews the AI proposal (edit, delete, add) and
  * saves them into the current project.
  */
@@ -84,6 +84,8 @@ export function AiTaskModal({ projectId, onClose }: { projectId: string; onClose
         drafts.map(({ title, description, priority }) => ({ title, description, priority })),
       );
       if (result.status === "error") {
+        // Tasks are saved in order: only keep the ones that are still to be added.
+        setDrafts((current) => current.slice(result.created));
         setError(result.message);
         return;
       }
@@ -225,7 +227,7 @@ export function AiTaskModal({ projectId, onClose }: { projectId: string; onClose
   );
 }
 
-/** Inline editor of a proposed task ("Modifier"). */
+/** Inline editor of a proposed task. */
 function DraftEditor({
   task,
   onChange,

@@ -2,7 +2,7 @@ import { CalendarIcon, CommentIcon, FolderSmallIcon } from "@/components/icons";
 import { formatFullDate, formatShortDate, pluralize } from "@/lib/format";
 import type { Task } from "@/lib/types";
 
-/** "📁 Nom du projet | 📅 9 mars | 💬 2" line of the task cards. */
+/** Project name, due date and comment count line of the task cards. */
 export function TaskMeta({ task }: { task: Task }) {
   const separator = <span aria-hidden="true" className="h-[11px] w-px bg-gray-400" />;
   return (

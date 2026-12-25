@@ -42,6 +42,13 @@ test.describe("authentication", () => {
     await page.getByRole("link", { name: "Mon compte" }).click();
     await page.getByLabel("Prénom").fill("Zoé");
     await page.getByLabel("Nom", { exact: true }).fill("Test");
+    // A wrong current password is reported and must not log the user out.
+    await page.getByLabel("Mot de passe actuel").fill("Wrong@Pass1");
+    await page.getByLabel("Nouveau mot de passe").fill(newPassword);
+    await page.getByRole("button", { name: "Modifier les informations" }).click();
+    await expect(page.getByText(/Mot de passe actuel incorrect/)).toBeVisible();
+    await expect(page).toHaveURL(/\/account$/);
+
     await page.getByLabel("Mot de passe actuel").fill(PASSWORD);
     await page.getByLabel("Nouveau mot de passe").fill(newPassword);
     await page.getByRole("button", { name: "Modifier les informations" }).click();

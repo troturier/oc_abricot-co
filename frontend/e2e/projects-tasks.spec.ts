@@ -87,7 +87,7 @@ test.describe.serial("projects and tasks", () => {
     await expect(card.getByText("En cours")).toBeVisible();
     await expect(card.getByText("Alice Martin")).toBeVisible();
 
-    // Edit: switch to "Terminée".
+    // Edit: switch to the DONE status.
     await card.getByRole("button", { name: /Actions pour la tâche/ }).click();
     await card.getByRole("button", { name: "Modifier" }).click();
     const editDialog = page.getByRole("dialog", { name: "Modifier" });
@@ -140,6 +140,37 @@ test.describe.serial("projects and tasks", () => {
       await expect(page.getByRole("button", { name: "Modifier le projet" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Créer une tâche" })).toBeVisible();
     });
+  });
+
+  test("a removed contributor loses the project and its tasks", async ({ page, browser }) => {
+    const title = "Tâche confiée à Bob";
+    await page.goto(projectUrl);
+    await page.getByRole("button", { name: "Créer une tâche" }).click();
+    const taskDialog = page.getByRole("dialog", { name: "Créer une tâche" });
+    await taskDialog.getByLabel("Titre").fill(title);
+    await taskDialog.getByLabel("Description").fill("Visible par Bob tant qu'il est membre");
+    await taskDialog.getByLabel("Échéance").fill(midMonthDate());
+    await taskDialog.getByRole("combobox", { name: "Assigné à :" }).fill("bob");
+    await taskDialog.getByRole("option", { name: /Bob Dupont/ }).click();
+    await taskDialog.getByRole("button", { name: "+ Ajouter une tâche" }).click();
+    await expect(taskDialog).toBeHidden();
+
+    const bobContext = await browser.newContext({ storageState: STORAGE.bob });
+    const bobPage = await bobContext.newPage();
+    await bobPage.goto("/dashboard");
+    await expect(bobPage.getByRole("article", { name: title })).toBeVisible();
+
+    await page.getByRole("button", { name: "Modifier le projet" }).click();
+    const projectDialog = page.getByRole("dialog", { name: "Modifier un projet" });
+    await projectDialog.getByRole("button", { name: "Retirer Bob Dupont" }).click();
+    await projectDialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(projectDialog).toBeHidden();
+    await expect(page.getByRole("article", { name: title }).getByText("Personne")).toBeVisible();
+
+    await bobPage.goto("/dashboard");
+    await expect(bobPage.getByRole("heading", { name: "Mes tâches assignées" })).toBeVisible();
+    await expect(bobPage.getByRole("article", { name: title })).toHaveCount(0);
+    await bobContext.close();
   });
 
   test.describe("as a non-member", () => {

@@ -31,7 +31,12 @@ export function isTokenUsable(token: string | undefined, now = Date.now()): toke
  * Rejects absolute and protocol-relative URLs to prevent open redirects.
  */
 export function getSafeRedirectPath(value: unknown, fallback = "/dashboard"): string {
-  if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  return value;
+  if (typeof value !== "string" || !value.startsWith("/")) return fallback;
+  // Parsed like a browser does: "//host", "/\\host" and "/<tab>/host" all leave the site.
+  const base = "http://internal.invalid";
+  if (!URL.canParse(value, base)) return fallback;
+  const url = new URL(value, base);
+  // "/.//host" is normalized to "//host", which would leave the site too.
+  if (url.origin !== base || url.pathname.startsWith("//")) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

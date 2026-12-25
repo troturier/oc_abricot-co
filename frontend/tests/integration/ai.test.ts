@@ -221,6 +221,29 @@ describe("AI Server Actions", () => {
     ]);
   });
 
+  it("reports how many tasks were saved when the backend fails halfway", async () => {
+    signIn();
+    let calls = 0;
+    server.use(
+      http.post(`${API}/projects/p1/tasks`, () => {
+        calls += 1;
+        return calls === 1 ? ok({ task: { id: "t1" } }, 201) : fail(500, "Erreur");
+      }),
+    );
+    await expect(
+      saveGeneratedTasks("p1", [
+        { title: "Première", description: "", priority: "LOW" },
+        { title: "Deuxième", description: "", priority: "LOW" },
+      ]),
+    ).resolves.toMatchObject({ status: "error", created: 1 });
+  });
+
+  it("explains in French that a title is too long", async () => {
+    await expect(
+      saveGeneratedTasks("p1", [{ title: "a".repeat(201), description: "", priority: "LOW" }]),
+    ).resolves.toMatchObject({ message: "Le titre d'une tâche est limité à 200 caractères." });
+  });
+
   it("refuses an empty list or an untitled task", async () => {
     await expect(saveGeneratedTasks("p1", [])).resolves.toMatchObject({ status: "error" });
     await expect(

@@ -40,5 +40,13 @@ test.describe("responsive (mobile viewport)", () => {
       const box = await dialog.boundingBox();
       expect(box && box.width <= (page.viewportSize()?.width ?? 0)).toBe(true);
     });
+
+    test("no horizontal scroll at 320px (WCAG 1.4.10 Reflow)", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      for (const path of ["/dashboard", "/dashboard?view=kanban", "/projects", "/account"]) {
+        await page.goto(path);
+        expect(await hasHorizontalOverflow(page), path).toBe(false);
+      }
+    });
   });
 });

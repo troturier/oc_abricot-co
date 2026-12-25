@@ -23,13 +23,19 @@ export async function updateAccount(_state: ActionState, formData: FormData): Pr
   const { firstName, lastName, email, currentPassword, newPassword } = parsed.data;
   const user = await requireUser();
   const name = `${firstName} ${lastName}`.trim();
+  if (!name && user.name) {
+    // The backend cannot clear a name: say so instead of silently keeping the old one.
+    return validationError({ firstName: ["Le nom ou le prénom est requis."] });
+  }
 
+  let profileSaved = false;
   try {
     if (name !== (user.name ?? "") || email !== user.email) {
       await authedRequest("/auth/profile", {
         method: "PUT",
         body: { email, ...(name ? { name } : {}) },
       });
+      profileSaved = true;
     }
     if (newPassword) {
       await authedRequest("/auth/password", {
@@ -38,7 +44,13 @@ export async function updateAccount(_state: ActionState, formData: FormData): Pr
       });
     }
   } catch (error) {
-    return toErrorState(error, "La mise à jour a échoué. Réessayez plus tard.");
+    const state = toErrorState(error, "La mise à jour a échoué. Réessayez plus tard.");
+    if (!profileSaved || state.status !== "error") return state;
+    revalidatePath("/", "layout");
+    return {
+      ...state,
+      message: `Informations enregistrées, mais le mot de passe n'a pas été modifié : ${state.message}`,
+    };
   }
 
   revalidatePath("/", "layout");

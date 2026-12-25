@@ -13,7 +13,7 @@ const COLORS: Record<(typeof TASK_STATUSES)[number], string> = {
 };
 
 /**
- * "Statut :" row of the task modals: the three status tags behave as a radio
+ * Status row of the task modals: the three status tags behave as a radio
  * group (native radios, so arrows and Space work). The checked tag gets a ring.
  */
 export function StatusPicker({ defaultValue = "TODO" }: { defaultValue?: TaskStatus }) {

@@ -10,7 +10,7 @@ import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/action-state";
 import { formatCommentDate, getDisplayName } from "@/lib/format";
 import type { Comment, User } from "@/lib/types";
 
-/** "Commentaires (n)" collapsible block of a task, with the form to add a comment. */
+/** Collapsible comment block of a task, with the form to add a comment. */
 export function TaskComments({
   projectId,
   taskId,

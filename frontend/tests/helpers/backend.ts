@@ -16,9 +16,10 @@ export function fail(
   status: number,
   message: string,
   errors?: { field: string; message: string }[],
+  code = "ERROR",
 ) {
   return HttpResponse.json(
-    { success: false, message, error: "ERROR", ...(errors ? { data: { errors } } : {}) },
+    { success: false, message, error: code, ...(errors ? { data: { errors } } : {}) },
     { status },
   );
 }

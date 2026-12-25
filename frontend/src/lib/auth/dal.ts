@@ -5,6 +5,9 @@ import { ApiError, apiRequest } from "@/lib/api/client";
 import type { User } from "@/lib/types";
 import { getSessionToken } from "./session";
 
+/** 401 codes that are about the submitted data, not about the session. */
+const NON_SESSION_CODES = ["INVALID_CURRENT_PASSWORD"];
+
 /** Route that clears an invalid session cookie, then redirects to the login page. */
 export const SESSION_EXPIRED_PATH = "/api/auth/session-expired";
 
@@ -22,7 +25,13 @@ export async function authedRequest<T>(
   try {
     return await apiRequest<T>(path, { ...options, token });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect(SESSION_EXPIRED_PATH);
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      !NON_SESSION_CODES.includes(error.code ?? "")
+    ) {
+      redirect(SESSION_EXPIRED_PATH);
+    }
     throw error;
   }
 }

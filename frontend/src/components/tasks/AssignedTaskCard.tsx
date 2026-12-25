@@ -5,8 +5,8 @@ import type { Task } from "@/lib/types";
 import { TaskMeta } from "./TaskMeta";
 
 /**
- * Mockup "Tâche liste › thumbnail" (dashboard list) and "Tâche Kanban".
- * "Voir" opens the task in its project page.
+ * Mockup task cards of the dashboard list and of the kanban (compact).
+ * Its button opens the task in its project page.
  */
 export function AssignedTaskCard({ task, compact = false }: { task: Task; compact?: boolean }) {
   return (

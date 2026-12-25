@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createProject, deleteProject, findUsers, updateProject } from "@/actions/projects";
 import { addComment, createTask, deleteTask, updateTask } from "@/actions/tasks";
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
@@ -140,6 +140,21 @@ describe("task Server Actions", () => {
       `PUT /projects/p1/tasks/t1 ${JSON.stringify({ status: "DONE" })}`,
     ]);
     server.events.removeAllListeners();
+  });
+
+  it("does not report a failure when only the status of the new task is refused", async () => {
+    signIn();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(
+      http.post(`${API}/projects/p1/tasks`, () => ok({ task: { id: "t1" } }, 201)),
+      http.put(`${API}/projects/p1/tasks/t1`, () => fail(500, "Erreur")),
+    );
+    await expect(
+      createTask("p1", INITIAL_ACTION_STATE, form({ ...taskForm, status: "DONE" })),
+    ).resolves.toMatchObject({
+      status: "success",
+      message: "Tâche créée, mais son statut n'a pas pu être enregistré.",
+    });
   });
 
   it("creates a TODO task with a single call", async () => {

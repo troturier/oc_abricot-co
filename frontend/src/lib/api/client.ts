@@ -5,6 +5,9 @@ export function getApiUrl() {
   return process.env.API_URL ?? "http://localhost:8000";
 }
 
+/** Beyond this delay the backend is considered unreachable. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 /** Error raised for any non-2xx answer of the backend. */
 export class ApiError extends Error {
   constructor(
@@ -48,6 +51,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
     throw new ApiError("Le serveur est injoignable. Réessayez dans quelques instants.", 503);

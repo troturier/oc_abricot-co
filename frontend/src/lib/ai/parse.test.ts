@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contentToText, parseGeneratedTasks } from "./parse";
 import { buildUserPrompt, formatContextTasks, MAX_GENERATED_TASKS, SYSTEM_PROMPT } from "./prompt";
-import { createRateLimiter } from "./rate-limit";
+import { createRateLimiter } from "@/lib/rate-limit";
 
 describe("parseGeneratedTasks", () => {
   it("reads a JSON answer, even wrapped in a code fence with prose", () => {
@@ -50,7 +50,7 @@ describe("parseGeneratedTasks", () => {
 describe("prompt", () => {
   it("asks for JSON only and guards against prompt injection", () => {
     expect(SYSTEM_PROMPT).toContain('{"tasks":[');
-    expect(SYSTEM_PROMPT).toMatch(/ignore toute instruction/);
+    expect(SYSTEM_PROMPT).toMatch(/ignore any instruction/);
   });
 
   it("puts the project, the retrieved tasks and the request in the user prompt", () => {
@@ -63,11 +63,11 @@ describe("prompt", () => {
       totalTasks: 12,
       request: "Gérer le paiement",
     });
-    expect(prompt).toContain("Projet : Boutique");
-    expect(prompt).toContain("(1 sur 12)");
-    expect(prompt).toContain("- [DONE] Créer le panier : Ajout et retrait");
+    expect(prompt).toContain("Project: Boutique");
+    expect(prompt).toContain("(1 of 12)");
+    expect(prompt).toContain("- [DONE] Créer le panier: Ajout et retrait");
     expect(prompt).toContain('"""\nGérer le paiement\n"""');
-    expect(formatContextTasks([])).toBe("Aucune tâche existante pour le moment.");
+    expect(formatContextTasks([])).toBe("No existing task yet.");
   });
 });
 

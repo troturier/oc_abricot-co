@@ -23,7 +23,7 @@ interface PeoplePickerProps {
 }
 
 /**
- * Mockup "Combo box" (« Choisir un ou plusieurs collaborateurs »), implemented as an
+ * Mockup "Combo box", implemented as an
  * ARIA 1.2 combobox with autocomplete: type to filter, arrows to move, Enter to
  * select, Escape to close. Selected people are shown as removable tags.
  */

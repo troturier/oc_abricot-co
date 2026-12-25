@@ -6,8 +6,8 @@ import type { Project } from "@/lib/types";
 import { ProjectFormModal } from "./ProjectFormModal";
 
 /**
- * Button opening the project modal: "+ Créer un projet" (dashboard, projects page)
- * or the "Modifier" link of the project page.
+ * Button opening the project modal: creation button (dashboard, projects page)
+ * or edition link of the project page.
  */
 export function ProjectModalButton({
   project,

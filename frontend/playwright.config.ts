@@ -42,7 +42,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "./e2e/start-backend.sh",
+      command: "node e2e/start-backend.mjs",
       url: `http://localhost:${BACKEND_PORT}/health`,
       env: { E2E_BACKEND_PORT: String(BACKEND_PORT) },
       reuseExistingServer: false,

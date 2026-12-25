@@ -6,7 +6,7 @@ import { toErrorState } from "@/lib/action-helpers";
 import { generateTaskSuggestions } from "@/lib/ai/generate";
 import { AiError } from "@/lib/ai/errors";
 import { getAiModels } from "@/lib/ai/models";
-import { createRateLimiter } from "@/lib/ai/rate-limit";
+import { createRateLimiter } from "@/lib/rate-limit";
 import type { GeneratedTask } from "@/lib/ai/types";
 import { fetchProject, fetchProjectTasks } from "@/lib/api/abricot";
 import { ApiError } from "@/lib/api/client";
@@ -15,6 +15,9 @@ import { authedRequest, requireUser } from "@/lib/auth/dal";
 export type GenerateTasksResult =
   | { status: "success"; tasks: GeneratedTask[]; contextCount: number }
   | { status: "error"; message: string };
+
+export type SaveTasksResult =
+  { status: "success"; message: string } | { status: "error"; message: string; created: number };
 
 const promptSchema = z
   .string()
@@ -80,25 +83,31 @@ const generatedTaskSchema = z.object({
     .string()
     .trim()
     .min(2, { error: "Chaque tâche doit avoir un titre (2 caractères minimum)." })
-    .max(200),
-  description: z.string().trim().max(1000),
+    .max(200, { error: "Le titre d'une tâche est limité à 200 caractères." }),
+  description: z
+    .string()
+    .trim()
+    .max(1000, { error: "La description d'une tâche est limitée à 1000 caractères." }),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
 });
 const generatedTasksSchema = z
   .array(generatedTaskSchema)
   .min(1, { error: "Aucune tâche à ajouter." })
-  .max(20);
+  .max(20, { error: "20 tâches maximum par ajout." });
 
 /**
  * Saves the tasks reviewed by the user: they are automatically attached to the
- * current project (functional spec §4, "Association au projet").
+ * current project (functional spec §4). When the backend fails halfway, `created` tells
+ * how many tasks were saved so that a retry does not duplicate them.
  */
 export async function saveGeneratedTasks(
   projectId: string,
   tasks: GeneratedTask[],
-): Promise<{ status: "success"; message: string } | { status: "error"; message: string }> {
+): Promise<SaveTasksResult> {
   const parsed = generatedTasksSchema.safeParse(tasks);
-  if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message };
+  if (!parsed.success) {
+    return { status: "error", message: parsed.error.issues[0].message, created: 0 };
+  }
 
   let created = 0;
   try {
@@ -120,6 +129,7 @@ export async function saveGeneratedTasks(
     const message = state.status === "error" ? state.message : "";
     return {
       status: "error",
+      created,
       message: created ? `${created} tâche(s) ajoutée(s), puis erreur : ${message}` : message,
     };
   }

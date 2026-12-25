@@ -7,7 +7,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { filterTasks } from "@/lib/tasks";
 import type { Task } from "@/lib/types";
 
-/** "Mes tâches assignées" list view, with the client-side search of the mockup. */
+/** Assigned tasks list view, with the client-side search of the mockup. */
 export function AssignedTaskList({ tasks }: { tasks: Task[] }) {
   const [query, setQuery] = useState("");
   const visibleTasks = filterTasks(tasks, query);

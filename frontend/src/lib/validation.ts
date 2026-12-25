@@ -64,7 +64,7 @@ export const projectSchema = z.object({
     .trim()
     .min(1, { error: "La description est requise." })
     .max(500, { error: "500 caractères maximum." }),
-  contributorEmails: z.array(z.email()).default([]),
+  contributorEmails: z.array(z.email({ error: "Adresse email invalide." })).default([]),
 });
 
 export const TASK_STATUSES = ["TODO", "IN_PROGRESS", "DONE"] as const;

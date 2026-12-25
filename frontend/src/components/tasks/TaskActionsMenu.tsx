@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { MoreIcon } from "@/components/icons";
 
 /**
- * Mockup "Icon button › See more" (« … »): a disclosure listing the task actions.
+ * Mockup "Icon button › See more": a disclosure listing the task actions.
  * Closes on Escape and when the focus leaves it.
  */
 export function TaskActionsMenu({

@@ -1,6 +1,6 @@
 import "server-only";
 import { authedRequest } from "@/lib/auth/dal";
-import type { Comment, Project, ProjectSummary, ProjectWithTasks, Task, User } from "@/lib/types";
+import type { Project, ProjectSummary, ProjectWithTasks, Task, User } from "@/lib/types";
 
 // Typed wrappers around the backend routes (see backend/README.md and /api-docs).
 
@@ -58,11 +58,4 @@ export async function searchUsers(query: string) {
     `/users/search?query=${encodeURIComponent(query)}`,
   );
   return users;
-}
-
-export async function fetchTaskComments(projectId: string, taskId: string) {
-  const { comments } = await authedRequest<{ comments: Comment[] }>(
-    `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments`,
-  );
-  return comments;
 }

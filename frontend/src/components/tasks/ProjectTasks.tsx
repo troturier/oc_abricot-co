@@ -20,7 +20,7 @@ interface ProjectTasksProps {
   viewSwitcher: React.ReactNode;
 }
 
-/** "Tâches" block of the project page: status filter, search, list or calendar view. */
+/** Tasks block of the project page: status filter, search, list or calendar view. */
 export function ProjectTasks({
   projectId,
   tasks,

@@ -26,6 +26,9 @@ describe("session token helpers", () => {
     expect(getSafeRedirectPath("https://evil.example")).toBe("/dashboard");
     expect(getSafeRedirectPath("//evil.example")).toBe("/dashboard");
     expect(getSafeRedirectPath("/\\evil.example")).toBe("/dashboard");
+    expect(getSafeRedirectPath("/\t/evil.example")).toBe("/dashboard");
+    expect(getSafeRedirectPath("/\n/evil.example")).toBe("/dashboard");
+    expect(getSafeRedirectPath("/.//evil.example")).toBe("/dashboard");
     expect(getSafeRedirectPath(undefined)).toBe("/dashboard");
   });
 });

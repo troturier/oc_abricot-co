@@ -7,6 +7,11 @@ function dueTime(task: Pick<Task, "dueDate">) {
   return task.dueDate ? new Date(task.dueDate).getTime() : Number.POSITIVE_INFINITY;
 }
 
+/** True for a task that needs no more work. */
+export function isFinished(task: Pick<Task, "status">) {
+  return task.status === "DONE" || task.status === "CANCELLED";
+}
+
 /** Numeric comparison that also handles Infinity (`Infinity - Infinity` is NaN). */
 function compareNumbers(a: number, b: number) {
   return a === b ? 0 : a < b ? -1 : 1;
@@ -18,8 +23,8 @@ function compareNumbers(a: number, b: number) {
  * (HIGH < LOW < MEDIUM < URGENT), so the order is recomputed here.
  */
 export function compareByUrgency(a: Task, b: Task) {
-  const aDone = a.status === "DONE" || a.status === "CANCELLED";
-  const bDone = b.status === "DONE" || b.status === "CANCELLED";
+  const aDone = isFinished(a);
+  const bDone = isFinished(b);
   if (aDone !== bDone) return aDone ? 1 : -1;
   const byDate = compareNumbers(dueTime(a), dueTime(b));
   if (byDate !== 0) return byDate;
@@ -84,7 +89,7 @@ export function groupTasksByDueDate(tasks: Task[]) {
 export function sortProjectsByUrgency(projects: ProjectWithTasks[]) {
   const nextDeadline = (project: ProjectWithTasks) =>
     Math.min(
-      ...project.tasks.filter((task) => task.status !== "DONE").map(dueTime),
+      ...project.tasks.filter((task) => !isFinished(task)).map(dueTime),
       Number.POSITIVE_INFINITY,
     );
   return [...projects].sort((a, b) => compareNumbers(nextDeadline(a), nextDeadline(b)));

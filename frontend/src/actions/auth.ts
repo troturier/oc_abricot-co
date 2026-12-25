@@ -6,6 +6,7 @@ import { readText, toErrorState, validationError } from "@/lib/action-helpers";
 import type { ActionState } from "@/lib/action-state";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { getSafeRedirectPath } from "@/lib/auth/token";
+import { createRateLimiter } from "@/lib/rate-limit";
 import type { User } from "@/lib/types";
 import { loginSchema, registerSchema, toFieldErrors } from "@/lib/validation";
 
@@ -14,12 +15,21 @@ interface AuthPayload {
   token: string;
 }
 
+// 10 attempts per minute and per account, against password guessing.
+const consumeLoginAttempt = createRateLimiter(10, 60_000);
+
 export async function login(_state: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = loginSchema.safeParse({
     email: readText(formData, "email"),
     password: readText(formData, "password"),
   });
   if (!parsed.success) return validationError(toFieldErrors(parsed.error));
+  if (!consumeLoginAttempt(parsed.data.email.toLowerCase()).allowed) {
+    return {
+      status: "error",
+      message: "Trop de tentatives de connexion. Patientez une minute avant de réessayer.",
+    };
+  }
 
   try {
     const { token } = await apiRequest<AuthPayload>("/auth/login", {

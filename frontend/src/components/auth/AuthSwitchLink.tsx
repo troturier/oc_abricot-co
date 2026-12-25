@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** "Pas encore de compte ? Créer un compte" line at the bottom of the auth panel. */
+/** Link to the other auth page (login or registration), at the bottom of the auth panel. */
 export function AuthSwitchLink({
   text,
   href,

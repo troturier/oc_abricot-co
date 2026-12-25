@@ -3,7 +3,7 @@ import { CalendarIcon } from "@/components/icons";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatFullDate, formatShortDate, pluralize } from "@/lib/format";
-import { sortByUrgency, sortProjectsByUrgency } from "@/lib/tasks";
+import { isFinished, sortByUrgency, sortProjectsByUrgency } from "@/lib/tasks";
 import type { ProjectWithTasks } from "@/lib/types";
 
 /**
@@ -28,7 +28,7 @@ export function UrgentProjectsList({ projects }: { projects: ProjectWithTasks[] 
         <ul className="flex flex-col gap-[17px]">
           {sortedProjects.map((project) => {
             const tasks = sortByUrgency(project.tasks);
-            const nextTask = tasks.find((task) => task.status !== "DONE" && task.dueDate);
+            const nextTask = tasks.find((task) => !isFinished(task) && task.dueDate);
             return (
               <li key={project.id}>
                 <article className="flex flex-col gap-4 rounded-card border border-gray-200 px-6 py-[25px] sm:px-10">

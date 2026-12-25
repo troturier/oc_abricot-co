@@ -12,7 +12,7 @@ import type { Task, User } from "@/lib/types";
 import { TaskActionsMenu } from "./TaskActionsMenu";
 import { TaskComments } from "./TaskComments";
 
-/** Mockup "Tâche liste › projet / projet comment": a task of the project page. */
+/** Mockup task card of the project page, with its comments. */
 export function ProjectTaskCard({
   task,
   projectId,

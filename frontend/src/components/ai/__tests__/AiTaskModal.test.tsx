@@ -59,6 +59,20 @@ describe("AiTaskModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("only keeps the unsaved tasks after a partial failure", async () => {
+    saveGeneratedTasks.mockResolvedValue({ status: "error", message: "Erreur", created: 1 });
+    const user = userEvent.setup();
+    render(<AiTaskModal projectId="p1" onClose={vi.fn()} />);
+    await user.type(
+      screen.getByLabelText("Décrivez les tâches que vous souhaitez ajouter"),
+      "Lancer une newsletter{Enter}",
+    );
+    await user.click(await screen.findByRole("button", { name: "+ Ajouter les tâches" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Erreur");
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Créer le formulaire" })).toBeInTheDocument();
+  });
+
   it("shows the error returned by the server (quota, configuration…)", async () => {
     generateTasks.mockResolvedValue({
       status: "error",
