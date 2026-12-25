@@ -1,19 +1,20 @@
 import { Request, Response } from "express";
 import prisma from "../lib/prisma";
 import { AuthRequest } from "../types";
+import { accessibleProjectFilter } from "../utils/permissions";
 import { sendSuccess, sendError, sendServerError } from "../utils/response";
 
 /**
  * @swagger
  * /dashboard/assigned-tasks:
  *   get:
- *     summary: Récupérer les tâches assignées à l'utilisateur connecté
- *     tags: [Tableau de Bord]
+ *     summary: Get the tasks assigned to the logged-in user
+ *     tags: [Dashboard]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Tâches assignées récupérées avec succès
+ *         description: Assigned tasks retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -29,7 +30,7 @@ import { sendSuccess, sendError, sendServerError } from "../utils/response";
  *                           items:
  *                             $ref: '#/components/schemas/Task'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -49,6 +50,7 @@ export const getAssignedTasks = async (
 
     const tasks = await prisma.task.findMany({
       where: {
+        project: accessibleProjectFilter(authReq.user.id),
         assignees: {
           some: {
             userId: authReq.user.id,
@@ -91,7 +93,7 @@ export const getAssignedTasks = async (
       },
       orderBy: [
         {
-          priority: "asc", // URGENT, HIGH, MEDIUM, LOW
+          priority: "asc", // Alphabetical (text column): HIGH, LOW, MEDIUM, URGENT
         },
         {
           dueDate: "asc",
@@ -102,7 +104,7 @@ export const getAssignedTasks = async (
     sendSuccess(res, "Tâches assignées récupérées", { tasks });
   } catch (error) {
     console.error(
-      "Erreur lors de la récupération des tâches assignées:",
+      "Failed to get the assigned tasks:",
       error
     );
     sendServerError(res, "Erreur lors de la récupération des tâches assignées");
@@ -113,13 +115,13 @@ export const getAssignedTasks = async (
  * @swagger
  * /dashboard/projects-with-tasks:
  *   get:
- *     summary: Récupérer les projets dans lesquels l'utilisateur a des tâches assignées
- *     tags: [Tableau de Bord]
+ *     summary: Get the projects in which the user has assigned tasks
+ *     tags: [Dashboard]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Projets avec tâches récupérés avec succès
+ *         description: Projects with tasks retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -142,7 +144,7 @@ export const getAssignedTasks = async (
  *                                     items:
  *                                       $ref: '#/components/schemas/Task'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -160,9 +162,10 @@ export const getProjectsWithTasks = async (
       return;
     }
 
-    // Récupérer tous les projets où l'utilisateur a des tâches assignées
+    // Get every project in which the user has assigned tasks
     const projects = await prisma.project.findMany({
       where: {
+        ...accessibleProjectFilter(authReq.user.id),
         tasks: {
           some: {
             assignees: {
@@ -218,7 +221,7 @@ export const getProjectsWithTasks = async (
           },
           orderBy: [
             {
-              priority: "asc", // URGENT, HIGH, MEDIUM, LOW
+              priority: "asc", // Alphabetical (text column): HIGH, LOW, MEDIUM, URGENT
             },
             {
               dueDate: "asc",
@@ -234,7 +237,7 @@ export const getProjectsWithTasks = async (
     sendSuccess(res, "Projets avec tâches récupérés", { projects });
   } catch (error) {
     console.error(
-      "Erreur lors de la récupération des projets avec tâches:",
+      "Failed to get the projects with tasks:",
       error
     );
     sendServerError(
@@ -245,7 +248,7 @@ export const getProjectsWithTasks = async (
 };
 
 /**
- * Récupérer les statistiques du tableau de bord
+ * Get the dashboard statistics
  * GET /dashboard/stats
  */
 export const getDashboardStats = async (
@@ -260,9 +263,10 @@ export const getDashboardStats = async (
       return;
     }
 
-    // Statistiques des tâches assignées
+    // Assigned task statistics
     const assignedTasksCount = await prisma.task.count({
       where: {
+        project: accessibleProjectFilter(authReq.user.id),
         assignees: {
           some: {
             userId: authReq.user.id,
@@ -273,6 +277,7 @@ export const getDashboardStats = async (
 
     const urgentTasksCount = await prisma.task.count({
       where: {
+        project: accessibleProjectFilter(authReq.user.id),
         assignees: {
           some: {
             userId: authReq.user.id,
@@ -286,6 +291,7 @@ export const getDashboardStats = async (
 
     const overdueTasksCount = await prisma.task.count({
       where: {
+        project: accessibleProjectFilter(authReq.user.id),
         assignees: {
           some: {
             userId: authReq.user.id,
@@ -303,6 +309,7 @@ export const getDashboardStats = async (
     const tasksByStatus = await prisma.task.groupBy({
       by: ["status"],
       where: {
+        project: accessibleProjectFilter(authReq.user.id),
         assignees: {
           some: {
             userId: authReq.user.id,
@@ -314,9 +321,10 @@ export const getDashboardStats = async (
       },
     });
 
-    // Statistiques des projets
+    // Project statistics
     const projectsCount = await prisma.project.count({
       where: {
+        ...accessibleProjectFilter(authReq.user.id),
         tasks: {
           some: {
             assignees: {
@@ -346,7 +354,7 @@ export const getDashboardStats = async (
 
     sendSuccess(res, "Statistiques du tableau de bord récupérées", { stats });
   } catch (error) {
-    console.error("Erreur lors de la récupération des statistiques:", error);
+    console.error("Failed to get the statistics:", error);
     sendServerError(res, "Erreur lors de la récupération des statistiques");
   }
 };

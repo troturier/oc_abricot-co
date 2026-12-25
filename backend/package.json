@@ -1,7 +1,7 @@
 {
   "name": "oc-p10",
   "version": "1.0.0",
-  "description": "API REST avec authentification utilisateur - Node.js + Express + TypeScript + Prisma",
+  "description": "REST API with user authentication - Node.js + Express + TypeScript + Prisma",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",

@@ -14,8 +14,8 @@ const router = Router();
 
 /**
  * @route   POST /projects
- * @desc    Créer un nouveau projet
- * @access  Private (nécessite un token JWT valide)
+ * @desc    Create a new project
+ * @access  Private (requires a valid JWT)
  * @header  Authorization: Bearer <token>
  * @body    { name: string, description?: string, contributors?: string[] }
  */
@@ -23,24 +23,24 @@ router.post("/", authenticateToken, createProject);
 
 /**
  * @route   GET /projects
- * @desc    Récupérer tous les projets de l'utilisateur connecté
- * @access  Private (nécessite un token JWT valide)
+ * @desc    Get every project of the logged-in user
+ * @access  Private (requires a valid JWT)
  * @header  Authorization: Bearer <token>
  */
 router.get("/", authenticateToken, getProjects);
 
 /**
  * @route   GET /projects/:id
- * @desc    Récupérer un projet spécifique
- * @access  Private (nécessite un token JWT valide et accès au projet)
+ * @desc    Get a single project
+ * @access  Private (requires a valid JWT and access to the project)
  * @header  Authorization: Bearer <token>
  */
 router.get("/:id", authenticateToken, getProject);
 
 /**
  * @route   PUT /projects/:id
- * @desc    Mettre à jour un projet
- * @access  Private (nécessite un token JWT valide et droits d'admin)
+ * @desc    Update a project
+ * @access  Private (requires a valid JWT and administrator rights)
  * @header  Authorization: Bearer <token>
  * @body    { name?: string, description?: string }
  */
@@ -48,16 +48,16 @@ router.put("/:id", authenticateToken, updateProject);
 
 /**
  * @route   DELETE /projects/:id
- * @desc    Supprimer un projet
- * @access  Private (nécessite un token JWT valide et être propriétaire)
+ * @desc    Delete a project
+ * @access  Private (requires a valid JWT and project ownership)
  * @header  Authorization: Bearer <token>
  */
 router.delete("/:id", authenticateToken, deleteProject);
 
 /**
  * @route   POST /projects/:id/contributors
- * @desc    Ajouter un contributeur à un projet
- * @access  Private (nécessite un token JWT valide et droits d'admin)
+ * @desc    Add a contributor to a project
+ * @access  Private (requires a valid JWT and administrator rights)
  * @header  Authorization: Bearer <token>
  * @body    { email: string, role?: 'ADMIN' | 'CONTRIBUTOR' }
  */
@@ -65,8 +65,8 @@ router.post("/:id/contributors", authenticateToken, addContributor);
 
 /**
  * @route   DELETE /projects/:id/contributors/:userId
- * @desc    Retirer un contributeur d'un projet
- * @access  Private (nécessite un token JWT valide et droits d'admin)
+ * @desc    Remove a contributor from a project
+ * @access  Private (requires a valid JWT and administrator rights)
  * @header  Authorization: Bearer <token>
  */
 router.delete(
@@ -75,7 +75,7 @@ router.delete(
   removeContributor
 );
 
-// Routes pour les tâches
+// Task routes
 import {
   createTask,
   getTasks,
@@ -88,8 +88,8 @@ router.post("/:id/tasks", authenticateToken, createTask);
 
 /**
  * @route   GET /projects/:id/tasks
- * @desc    Récupérer toutes les tâches d'un projet
- * @access  Private (nécessite un token JWT valide et accès au projet)
+ * @desc    Get every task of a project
+ * @access  Private (requires a valid JWT and access to the project)
  * @header  Authorization: Bearer <token>
  */
 router.get("/:id/tasks", authenticateToken, getTasks);
@@ -97,7 +97,7 @@ router.get("/:id/tasks/:taskId", authenticateToken, getTask);
 router.put("/:id/tasks/:taskId", authenticateToken, updateTask);
 router.delete("/:id/tasks/:taskId", authenticateToken, deleteTask);
 
-// Routes pour les commentaires
+// Comment routes
 import {
   createComment,
   getComments,

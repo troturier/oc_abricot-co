@@ -20,41 +20,41 @@ import { specs } from "./config/swagger";
 // Prisma singleton
 import prisma from "./lib/prisma";
 
-// Charger les variables d'environnement
+// Load the environment variables
 dotenv.config();
 
-// Créer l'application Express
+// Create the Express application
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-// Middleware de sécurité
+// Security middleware
 app.use(helmet());
 
-// Middleware CORS
+// CORS middleware
 app.use(
   cors({
     origin:
       process.env.NODE_ENV === "production"
-        ? ["https://votre-domaine.com"]
+        ? ["https://your-domain.example"]
         : ["http://localhost:8000", "http://localhost:8001"],
     credentials: true,
   })
 );
 
-// Middleware de logging
+// Logging middleware
 app.use(morgan("combined"));
 
-// Middleware pour parser le JSON
+// JSON parsing middleware
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Documentation Swagger
+// Swagger documentation
 app.use(
   "/api-docs",
   swaggerUi.serve,
   swaggerUi.setup(specs, {
     customCss: ".swagger-ui .topbar { display: none }",
-    customSiteTitle: "API Gestionnaire de Projets - Documentation",
+    customSiteTitle: "Project Management API - Documentation",
     customfavIcon: "/favicon.ico",
   })
 );
@@ -64,11 +64,11 @@ app.use("/auth", authRoutes);
 app.use("/projects", projectRoutes);
 app.use("/dashboard", dashboardRoutes);
 
-// Route pour la recherche d'utilisateurs
+// User search route
 app.get("/users/search", authenticateToken, searchUsers);
 
-// Route de santé
-app.get("/health", (req, res) => {
+// Health route
+app.get("/health", (_req, res) => {
   res.status(200).json({
     success: true,
     message: "API en ligne",
@@ -77,8 +77,8 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Route racine
-app.get("/", (req, res) => {
+// Root route
+app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
     message: "API REST avec authentification et gestion de projets",
@@ -119,8 +119,8 @@ app.get("/", (req, res) => {
   });
 });
 
-// Middleware de gestion des erreurs 404
-app.use("*", (req, res) => {
+// 404 handler
+app.use("*", (_req, res) => {
   res.status(404).json({
     success: false,
     message: "Route non trouvée",
@@ -128,15 +128,26 @@ app.use("*", (req, res) => {
   });
 });
 
-// Middleware de gestion des erreurs global
+// Global error handler
 app.use(
   (
-    error: any,
-    req: express.Request,
+    error: Error & { status?: number },
+    _req: express.Request,
     res: express.Response,
-    next: express.NextFunction
+    // Express recognizes an error handler by its four parameters.
+    _next: express.NextFunction
   ) => {
-    console.error("Erreur serveur:", error);
+    // Client errors raised by the body parser (malformed JSON, payload too large).
+    if (error.status && error.status >= 400 && error.status < 500) {
+      res.status(error.status).json({
+        success: false,
+        message: "Requête invalide",
+        error: "BAD_REQUEST",
+      });
+      return;
+    }
+
+    console.error("Server error:", error);
 
     res.status(500).json({
       success: false,
@@ -149,38 +160,43 @@ app.use(
   }
 );
 
-// Fonction pour démarrer le serveur
+// Starts the server
 const startServer = async () => {
   try {
-    // Tester la connexion à la base de données
+    // Test the database connection
     await prisma.$connect();
-    console.log("✅ Connexion à la base de données établie");
+    console.log("✅ Database connection established");
 
-    // Démarrer le serveur
-    app.listen(PORT, () => {
-      console.log(`🚀 Serveur démarré sur le port ${PORT}`);
-      console.log(`📊 Environnement: ${process.env.NODE_ENV || "development"}`);
+    // Start the server
+    const server = app.listen(PORT, () => {
+      console.log(`🚀 Server listening on port ${PORT}`);
+      console.log(`📊 Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`🔗 URL: http://localhost:${PORT}`);
-      console.log(`📖 Documentation: http://localhost:${PORT}`);
+      console.log(`📖 Documentation: http://localhost:${PORT}/api-docs`);
+    });
+    // Asynchronous errors of listen(), such as a port already in use.
+    server.on("error", (error) => {
+      console.error("❌ Failed to start the server:", error);
+      process.exit(1);
     });
   } catch (error) {
-    console.error("❌ Erreur lors du démarrage du serveur:", error);
+    console.error("❌ Failed to start the server:", error);
     process.exit(1);
   }
 };
 
-// Gestion de l'arrêt propre du serveur
+// Graceful shutdown
 process.on("SIGINT", async () => {
-  console.log("\n🛑 Arrêt du serveur...");
+  console.log("\n🛑 Shutting down the server...");
   await prisma.$disconnect();
   process.exit(0);
 });
 
 process.on("SIGTERM", async () => {
-  console.log("\n🛑 Arrêt du serveur...");
+  console.log("\n🛑 Shutting down the server...");
   await prisma.$disconnect();
   process.exit(0);
 });
 
-// Démarrer le serveur
+// Start the server
 startServer();

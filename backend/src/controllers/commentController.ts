@@ -18,7 +18,7 @@ import {
 } from "../utils/response";
 
 /**
- * Créer un nouveau commentaire sur une tâche
+ * Create a new comment on a task
  * POST /projects/:id/tasks/:taskId/comments
  */
 export const createComment = async (
@@ -36,7 +36,7 @@ export const createComment = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateCreateCommentData({ content });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -47,14 +47,14 @@ export const createComment = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier que la tâche existe et appartient au projet
+    // Check that the task exists and belongs to the project
     const task = await prisma.task.findFirst({
       where: {
         id: taskId,
@@ -67,7 +67,7 @@ export const createComment = async (
       return;
     }
 
-    // Créer le commentaire
+    // Create the comment
     const comment = await prisma.comment.create({
       data: {
         content: content.trim(),
@@ -93,13 +93,13 @@ export const createComment = async (
 
     sendSuccess(res, "Commentaire créé avec succès", { comment }, 201);
   } catch (error) {
-    console.error("Erreur lors de la création du commentaire:", error);
+    console.error("Failed to create the comment:", error);
     sendServerError(res, "Erreur lors de la création du commentaire");
   }
 };
 
 /**
- * Récupérer tous les commentaires d'une tâche
+ * Get every comment of a task
  * GET /projects/:id/tasks/:taskId/comments
  */
 export const getComments = async (
@@ -116,14 +116,14 @@ export const getComments = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier que la tâche existe et appartient au projet
+    // Check that the task exists and belongs to the project
     const task = await prisma.task.findFirst({
       where: {
         id: taskId,
@@ -136,7 +136,7 @@ export const getComments = async (
       return;
     }
 
-    // Récupérer les commentaires
+    // Get the comments
     const comments = await prisma.comment.findMany({
       where: { taskId },
       include: {
@@ -159,13 +159,13 @@ export const getComments = async (
 
     sendSuccess(res, "Commentaires récupérés avec succès", { comments });
   } catch (error) {
-    console.error("Erreur lors de la récupération des commentaires:", error);
+    console.error("Failed to get the comments:", error);
     sendServerError(res, "Erreur lors de la récupération des commentaires");
   }
 };
 
 /**
- * Récupérer un commentaire spécifique
+ * Get a single comment
  * GET /projects/:id/tasks/:taskId/comments/:commentId
  */
 export const getComment = async (
@@ -182,14 +182,14 @@ export const getComment = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Récupérer le commentaire
+    // Get the comment
     const comment = await prisma.comment.findFirst({
       where: {
         id: commentId,
@@ -222,13 +222,13 @@ export const getComment = async (
 
     sendSuccess(res, "Commentaire récupéré avec succès", { comment });
   } catch (error) {
-    console.error("Erreur lors de la récupération du commentaire:", error);
+    console.error("Failed to get the comment:", error);
     sendServerError(res, "Erreur lors de la récupération du commentaire");
   }
 };
 
 /**
- * Mettre à jour un commentaire
+ * Update a comment
  * PUT /projects/:id/tasks/:taskId/comments/:commentId
  */
 export const updateComment = async (
@@ -246,7 +246,7 @@ export const updateComment = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateUpdateCommentData({ content });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -257,14 +257,14 @@ export const updateComment = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier que le commentaire existe et appartient à l'utilisateur
+    // Check that the comment exists and belongs to the user
     const existingComment = await prisma.comment.findFirst({
       where: {
         id: commentId,
@@ -280,7 +280,7 @@ export const updateComment = async (
       return;
     }
 
-    // Vérifier que l'utilisateur est l'auteur du commentaire
+    // Check that the user is the author of the comment
     if (existingComment.authorId !== authReq.user.id) {
       sendError(
         res,
@@ -291,7 +291,7 @@ export const updateComment = async (
       return;
     }
 
-    // Mettre à jour le commentaire
+    // Update the comment
     const updatedComment = await prisma.comment.update({
       where: { id: commentId },
       data: {
@@ -318,13 +318,13 @@ export const updateComment = async (
       comment: updatedComment,
     });
   } catch (error) {
-    console.error("Erreur lors de la mise à jour du commentaire:", error);
+    console.error("Failed to update the comment:", error);
     sendServerError(res, "Erreur lors de la mise à jour du commentaire");
   }
 };
 
 /**
- * Supprimer un commentaire
+ * Delete a comment
  * DELETE /projects/:id/tasks/:taskId/comments/:commentId
  */
 export const deleteComment = async (
@@ -341,14 +341,14 @@ export const deleteComment = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier que le commentaire existe
+    // Check that the comment exists
     const existingComment = await prisma.comment.findFirst({
       where: {
         id: commentId,
@@ -364,7 +364,7 @@ export const deleteComment = async (
       return;
     }
 
-    // Vérifier que l'utilisateur est l'auteur du commentaire ou a les permissions de modération
+    // Check that the user is the author of the comment or can moderate it
     const canModify = await canModifyTasks(authReq.user.id, projectId);
     if (existingComment.authorId !== authReq.user.id && !canModify) {
       sendError(
@@ -376,14 +376,14 @@ export const deleteComment = async (
       return;
     }
 
-    // Supprimer le commentaire
+    // Delete the comment
     await prisma.comment.delete({
       where: { id: commentId },
     });
 
     sendSuccess(res, "Commentaire supprimé avec succès");
   } catch (error) {
-    console.error("Erreur lors de la suppression du commentaire:", error);
+    console.error("Failed to delete the comment:", error);
     sendServerError(res, "Erreur lors de la suppression du commentaire");
   }
 };

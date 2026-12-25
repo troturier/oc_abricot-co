@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
 import {
   CreateProjectRequest,
@@ -9,10 +10,11 @@ import {
 import {
   validateCreateProjectData,
   validateUpdateProjectData,
+  validateAddContributorData,
 } from "../utils/validation";
 import {
+  accessibleProjectFilter,
   hasProjectAccess,
-  isProjectAdmin,
   isProjectOwner,
   canModifyProject,
   canDeleteProject,
@@ -29,8 +31,8 @@ import {
  * @swagger
  * /projects:
  *   post:
- *     summary: Créer un nouveau projet
- *     tags: [Projets]
+ *     summary: Create a new project
+ *     tags: [Projects]
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -44,22 +46,22 @@ import {
  *             properties:
  *               name:
  *                 type: string
- *                 description: Nom du projet
- *                 example: "Mon Projet"
+ *                 description: Project name
+ *                 example: "My project"
  *               description:
  *                 type: string
- *                 description: Description du projet
- *                 example: "Description du projet"
+ *                 description: Project description
+ *                 example: "Project description"
  *               contributors:
  *                 type: array
  *                 items:
  *                   type: string
  *                   format: email
- *                 description: Liste des emails des contributeurs
+ *                 description: List of the contributors' emails
  *                 example: ["user1@example.com", "user2@example.com"]
  *     responses:
  *       201:
- *         description: Projet créé avec succès
+ *         description: Project created successfully
  *         content:
  *           application/json:
  *             schema:
@@ -70,13 +72,13 @@ import {
  *                     data:
  *                       $ref: '#/components/schemas/Project'
  *       400:
- *         description: Données invalides
+ *         description: Invalid data
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -95,7 +97,7 @@ export const createProject = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateCreateProjectData({
       name,
       description,
@@ -110,7 +112,7 @@ export const createProject = async (
       return;
     }
 
-    // Créer le projet
+    // Create the project
     const project = await prisma.project.create({
       data: {
         name: name.trim(),
@@ -139,13 +141,15 @@ export const createProject = async (
       },
     });
 
-    // Ajouter les contributeurs si fournis
+    // Add the contributors, if provided
     if (contributors && contributors.length > 0) {
       const contributorUsers = await prisma.user.findMany({
         where: {
           email: {
             in: contributors.map((email) => email.toLowerCase()),
           },
+          // The owner already has every right on the project.
+          id: { not: authReq.user.id },
         },
         select: {
           id: true,
@@ -154,7 +158,7 @@ export const createProject = async (
       });
 
       if (contributorUsers.length > 0) {
-        // Créer les membres un par un pour éviter les doublons
+        // Create the members one by one to avoid duplicates
         for (const user of contributorUsers) {
           try {
             await prisma.projectMember.create({
@@ -165,14 +169,14 @@ export const createProject = async (
               },
             });
           } catch (error) {
-            // Ignorer les erreurs de doublons
-            console.log(`Utilisateur ${user.email} déjà membre du projet`);
+            // The project exists: one failed contributor must not fail the request.
+            console.error("Failed to add a contributor:", error);
           }
         }
       }
     }
 
-    // Récupérer le projet avec les membres mis à jour
+    // Get the project with its updated members
     const projectWithMembers = await prisma.project.findUnique({
       where: { id: project.id },
       include: {
@@ -209,7 +213,7 @@ export const createProject = async (
       201
     );
   } catch (error) {
-    console.error("Erreur lors de la création du projet:", error);
+    console.error("Failed to create the project:", error);
     sendServerError(res, "Erreur lors de la création du projet");
   }
 };
@@ -218,13 +222,13 @@ export const createProject = async (
  * @swagger
  * /projects:
  *   get:
- *     summary: Récupérer tous les projets de l'utilisateur connecté
- *     tags: [Projets]
+ *     summary: Get every project of the logged-in user
+ *     tags: [Projects]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Liste des projets récupérée avec succès
+ *         description: Project list retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -240,7 +244,7 @@ export const createProject = async (
  *                           items:
  *                             $ref: '#/components/schemas/Project'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -259,18 +263,7 @@ export const getProjects = async (
     }
 
     const projects = await prisma.project.findMany({
-      where: {
-        OR: [
-          { ownerId: authReq.user.id },
-          {
-            members: {
-              some: {
-                userId: authReq.user.id,
-              },
-            },
-          },
-        ],
-      },
+      where: accessibleProjectFilter(authReq.user.id),
       include: {
         owner: {
           select: {
@@ -301,7 +294,7 @@ export const getProjects = async (
       },
     });
 
-    // Ajouter le rôle de l'utilisateur pour chaque projet
+    // Add the user role to each project
     const projectsWithRoles = await Promise.all(
       projects.map(async (project) => {
         const role = await getUserProjectRole(authReq.user!.id, project.id);
@@ -316,13 +309,13 @@ export const getProjects = async (
       projects: projectsWithRoles,
     });
   } catch (error) {
-    console.error("Erreur lors de la récupération des projets:", error);
+    console.error("Failed to get the projects:", error);
     sendServerError(res, "Erreur lors de la récupération des projets");
   }
 };
 
 /**
- * Récupérer un projet spécifique
+ * Get a single project
  * GET /projects/:id
  */
 export const getProject = async (
@@ -338,7 +331,7 @@ export const getProject = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, id);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
@@ -393,20 +386,20 @@ export const getProject = async (
       return;
     }
 
-    // Ajouter le rôle de l'utilisateur
+    // Add the user role
     const role = await getUserProjectRole(authReq.user.id, id);
 
     sendSuccess(res, "Projet récupéré avec succès", {
       project: { ...project, userRole: role },
     });
   } catch (error) {
-    console.error("Erreur lors de la récupération du projet:", error);
+    console.error("Failed to get the project:", error);
     sendServerError(res, "Erreur lors de la récupération du projet");
   }
 };
 
 /**
- * Mettre à jour un projet
+ * Update a project
  * PUT /projects/:id
  */
 export const updateProject = async (
@@ -423,7 +416,7 @@ export const updateProject = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateUpdateProjectData({ name, description });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -434,7 +427,7 @@ export const updateProject = async (
       return;
     }
 
-    // Vérifier les permissions
+    // Check the permissions
     const canModify = await canModifyProject(authReq.user.id, id);
     if (!canModify) {
       sendError(
@@ -446,8 +439,8 @@ export const updateProject = async (
       return;
     }
 
-    // Préparer les données de mise à jour
-    const updateData: any = {};
+    // Prepare the update data
+    const updateData: Prisma.ProjectUpdateInput = {};
     if (name !== undefined) {
       updateData.name = name.trim();
     }
@@ -489,13 +482,13 @@ export const updateProject = async (
       project: updatedProject,
     });
   } catch (error) {
-    console.error("Erreur lors de la mise à jour du projet:", error);
+    console.error("Failed to update the project:", error);
     sendServerError(res, "Erreur lors de la mise à jour du projet");
   }
 };
 
 /**
- * Supprimer un projet
+ * Delete a project
  * DELETE /projects/:id
  */
 export const deleteProject = async (
@@ -511,7 +504,7 @@ export const deleteProject = async (
       return;
     }
 
-    // Vérifier les permissions
+    // Check the permissions
     const canDelete = await canDeleteProject(authReq.user.id, id);
     if (!canDelete) {
       sendError(
@@ -523,20 +516,20 @@ export const deleteProject = async (
       return;
     }
 
-    // Supprimer le projet (les relations seront supprimées automatiquement grâce à onDelete: Cascade)
+    // Delete the project (its relations are deleted by onDelete: Cascade)
     await prisma.project.delete({
       where: { id },
     });
 
     sendSuccess(res, "Projet supprimé avec succès");
   } catch (error) {
-    console.error("Erreur lors de la suppression du projet:", error);
+    console.error("Failed to delete the project:", error);
     sendServerError(res, "Erreur lors de la suppression du projet");
   }
 };
 
 /**
- * Ajouter un contributeur à un projet
+ * Add a contributor to a project
  * POST /projects/:id/contributors
  */
 export const addContributor = async (
@@ -553,7 +546,7 @@ export const addContributor = async (
       return;
     }
 
-    // Vérifier les permissions
+    // Check the permissions
     const canModify = await canModifyProject(authReq.user.id, id);
     if (!canModify) {
       sendError(
@@ -565,7 +558,18 @@ export const addContributor = async (
       return;
     }
 
-    // Vérifier que l'utilisateur existe
+    // Validate the data
+    const validationErrors = validateAddContributorData({ email, role });
+    if (validationErrors.length > 0) {
+      sendValidationError(
+        res,
+        "Données du contributeur invalides",
+        validationErrors
+      );
+      return;
+    }
+
+    // Check that the user exists
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
     });
@@ -575,7 +579,8 @@ export const addContributor = async (
       return;
     }
 
-    // Vérifier que l'utilisateur n'est pas déjà membre
+    // Check that the user is not already a member
+    const isOwner = await isProjectOwner(user.id, id);
     const existingMember = await prisma.projectMember.findUnique({
       where: {
         userId_projectId: {
@@ -585,7 +590,7 @@ export const addContributor = async (
       },
     });
 
-    if (existingMember) {
+    if (isOwner || existingMember) {
       sendError(
         res,
         "L'utilisateur est déjà membre de ce projet",
@@ -595,24 +600,24 @@ export const addContributor = async (
       return;
     }
 
-    // Ajouter le membre
+    // Add the member
     await prisma.projectMember.create({
       data: {
         userId: user.id,
         projectId: id,
-        role: role as "ADMIN" | "CONTRIBUTOR",
+        role,
       },
     });
 
     sendSuccess(res, "Contributeur ajouté avec succès");
   } catch (error) {
-    console.error("Erreur lors de l'ajout du contributeur:", error);
+    console.error("Failed to add the contributor:", error);
     sendServerError(res, "Erreur lors de l'ajout du contributeur");
   }
 };
 
 /**
- * Retirer un contributeur d'un projet
+ * Remove a contributor from a project
  * DELETE /projects/:id/contributors/:userId
  */
 export const removeContributor = async (
@@ -628,7 +633,7 @@ export const removeContributor = async (
       return;
     }
 
-    // Vérifier les permissions
+    // Check the permissions
     const canModify = await canModifyProject(authReq.user.id, id);
     if (!canModify) {
       sendError(
@@ -640,7 +645,7 @@ export const removeContributor = async (
       return;
     }
 
-    // Vérifier que l'utilisateur n'essaie pas de se retirer lui-même s'il est propriétaire
+    // Check that the owner is not removing themselves
     const isOwner = await isProjectOwner(authReq.user.id, id);
     if (isOwner && authReq.user.id === userId) {
       sendError(
@@ -652,17 +657,27 @@ export const removeContributor = async (
       return;
     }
 
-    // Supprimer le membre
-    await prisma.projectMember.deleteMany({
-      where: {
-        userId,
-        projectId: id,
-      },
-    });
+    // Remove the member and their assignments: they can no longer access the tasks
+    await prisma.$transaction([
+      prisma.taskAssignee.deleteMany({
+        where: {
+          userId,
+          task: { projectId: id },
+          // The owner keeps their assignments, whether or not they are also a member.
+          NOT: { task: { project: { ownerId: userId } } },
+        },
+      }),
+      prisma.projectMember.deleteMany({
+        where: {
+          userId,
+          projectId: id,
+        },
+      }),
+    ]);
 
     sendSuccess(res, "Contributeur retiré avec succès");
   } catch (error) {
-    console.error("Erreur lors du retrait du contributeur:", error);
+    console.error("Failed to remove the contributor:", error);
     sendServerError(res, "Erreur lors du retrait du contributeur");
   }
 };
@@ -671,8 +686,8 @@ export const removeContributor = async (
  * @swagger
  * /users/search:
  *   get:
- *     summary: Rechercher des utilisateurs pour l'autocomplete
- *     tags: [Utilisateurs]
+ *     summary: Search users for the autocomplete
+ *     tags: [Users]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -682,11 +697,11 @@ export const removeContributor = async (
  *         schema:
  *           type: string
  *           minLength: 2
- *         description: Terme de recherche (nom ou email)
+ *         description: Search term (name or email)
  *         example: "alice"
  *     responses:
  *       200:
- *         description: Utilisateurs trouvés avec succès
+ *         description: Users found successfully
  *         content:
  *           application/json:
  *             schema:
@@ -702,13 +717,13 @@ export const removeContributor = async (
  *                           items:
  *                             $ref: '#/components/schemas/User'
  *       400:
- *         description: Paramètre de recherche invalide
+ *         description: Invalid search parameter
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -763,13 +778,13 @@ export const searchUsers = async (
         email: true,
         name: true,
       },
-      take: 10, // Limiter à 10 résultats
+      take: 10, // Limit to 10 results
       orderBy: [{ name: "asc" }, { email: "asc" }],
     });
 
     sendSuccess(res, "Utilisateurs trouvés", { users });
   } catch (error) {
-    console.error("Erreur lors de la recherche d'utilisateurs:", error);
+    console.error("User search failed:", error);
     sendServerError(res, "Erreur lors de la recherche d'utilisateurs");
   }
 };

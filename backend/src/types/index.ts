@@ -1,6 +1,6 @@
 import { Request } from "express";
 
-// Types pour l'authentification
+// Authentication types
 export interface AuthRequest extends Request {
   user?: {
     id: string;
@@ -9,28 +9,28 @@ export interface AuthRequest extends Request {
   };
 }
 
-// Types pour les réponses d'API
-export interface ApiResponse<T = any> {
+// API response types
+export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
   data?: T;
   error?: string;
 }
 
-// Types pour l'inscription
+// Registration types
 export interface RegisterRequest {
   email: string;
   password: string;
   name?: string;
 }
 
-// Types pour la connexion
+// Login types
 export interface LoginRequest {
   email: string;
   password: string;
 }
 
-// Types pour la mise à jour du profil
+// Profile update types
 export interface UpdateProfileRequest {
   name?: string;
   email?: string;
@@ -41,11 +41,11 @@ export interface UpdatePasswordRequest {
   newPassword: string;
 }
 
-// Types pour les projets
+// Project types
 export interface CreateProjectRequest {
   name: string;
   description?: string;
-  contributors?: string[]; // Array d'emails des contributeurs
+  contributors?: string[]; // Contributor emails
 }
 
 export interface UpdateProjectRequest {
@@ -62,13 +62,13 @@ export interface RemoveContributorRequest {
   userId: string;
 }
 
-// Types pour les tâches
+// Task types
 export interface CreateTaskRequest {
   title: string;
   description?: string;
   priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   dueDate?: string; // ISO date string
-  assigneeIds?: string[]; // IDs des utilisateurs assignés à la tâche
+  assigneeIds?: string[]; // IDs of the users assigned to the task
 }
 
 export interface UpdateTaskRequest {
@@ -77,10 +77,10 @@ export interface UpdateTaskRequest {
   status?: "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
   priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   dueDate?: string; // ISO date string
-  assigneeIds?: string[]; // IDs des utilisateurs assignés à la tâche
+  assigneeIds?: string[]; // IDs of the users assigned to the task
 }
 
-// Types pour les commentaires
+// Comment types
 export interface CreateCommentRequest {
   content: string;
 }
@@ -89,7 +89,7 @@ export interface UpdateCommentRequest {
   content: string;
 }
 
-// Types pour les tokens JWT
+// JWT types
 export interface JwtPayload {
   userId: string;
   email: string;
@@ -97,13 +97,13 @@ export interface JwtPayload {
   exp?: number;
 }
 
-// Types pour les erreurs
+// Error types
 export interface ValidationError {
   field: string;
   message: string;
 }
 
-// Types pour les rôles et permissions
+// Role and permission types
 export enum Role {
   ADMIN = "ADMIN",
   CONTRIBUTOR = "CONTRIBUTOR",

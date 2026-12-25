@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
 import {
   RegisterRequest,
@@ -26,8 +27,8 @@ import {
  * @swagger
  * /auth/register:
  *   post:
- *     summary: Inscription d'un nouvel utilisateur
- *     tags: [Authentification]
+ *     summary: Register a new user
+ *     tags: [Authentication]
  *     requestBody:
  *       required: true
  *       content:
@@ -42,20 +43,20 @@ import {
  *               email:
  *                 type: string
  *                 format: email
- *                 description: Email de l'utilisateur
+ *                 description: User email
  *                 example: "user@example.com"
  *               password:
  *                 type: string
  *                 minLength: 8
- *                 description: Mot de passe (minimum 8 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial parmi @$!%*?&)
+ *                 description: Password (at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character among @$!%*?&)
  *                 example: "Password123!"
  *               name:
  *                 type: string
- *                 description: Nom de l'utilisateur
+ *                 description: User name
  *                 example: "John Doe"
  *     responses:
  *       201:
- *         description: Utilisateur créé avec succès
+ *         description: User created successfully
  *         content:
  *           application/json:
  *             schema:
@@ -70,15 +71,15 @@ import {
  *                           $ref: '#/components/schemas/User'
  *                         token:
  *                           type: string
- *                           description: Token JWT d'authentification
+ *                           description: JWT authentication token
  *       400:
- *         description: Données invalides
+ *         description: Invalid data
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       409:
- *         description: Email déjà utilisé
+ *         description: Email already in use
  *         content:
  *           application/json:
  *             schema:
@@ -88,7 +89,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password, name }: RegisterRequest = req.body;
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateRegisterData({ email, password, name });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -99,7 +100,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Vérifier si l'utilisateur existe déjà
+    // Check whether the user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
     });
@@ -114,11 +115,11 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Hasher le mot de passe
+    // Hash the password
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    // Créer le nouvel utilisateur
+    // Create the new user
     const newUser = await prisma.user.create({
       data: {
         email: email.toLowerCase(),
@@ -133,10 +134,10 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       },
     });
 
-    // Générer le token JWT
+    // Generate the JWT
     const token = generateToken(newUser.id, newUser.email);
 
-    // Envoyer la réponse
+    // Send the response
     sendSuccess(
       res,
       "Utilisateur créé avec succès",
@@ -147,7 +148,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       201
     );
   } catch (error) {
-    console.error("Erreur lors de l'inscription:", error);
+    console.error("Registration failed:", error);
     sendServerError(res, "Erreur lors de l'inscription");
   }
 };
@@ -156,8 +157,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
  * @swagger
  * /auth/login:
  *   post:
- *     summary: Connexion d'un utilisateur
- *     tags: [Authentification]
+ *     summary: Log a user in
+ *     tags: [Authentication]
  *     requestBody:
  *       required: true
  *       content:
@@ -171,15 +172,15 @@ export const register = async (req: Request, res: Response): Promise<void> => {
  *               email:
  *                 type: string
  *                 format: email
- *                 description: Email de l'utilisateur
+ *                 description: User email
  *                 example: "user@example.com"
  *               password:
  *                 type: string
- *                 description: Mot de passe
+ *                 description: Password
  *                 example: "Password123!"
  *     responses:
  *       200:
- *         description: Connexion réussie
+ *         description: Login successful
  *         content:
  *           application/json:
  *             schema:
@@ -194,9 +195,9 @@ export const register = async (req: Request, res: Response): Promise<void> => {
  *                           $ref: '#/components/schemas/User'
  *                         token:
  *                           type: string
- *                           description: Token JWT d'authentification
+ *                           description: JWT authentication token
  *       401:
- *         description: Identifiants invalides
+ *         description: Invalid credentials
  *         content:
  *           application/json:
  *             schema:
@@ -206,7 +207,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password }: LoginRequest = req.body;
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateLoginData({ email, password });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -217,7 +218,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Rechercher l'utilisateur par email
+    // Find the user by email
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
     });
@@ -232,7 +233,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Vérifier le mot de passe
+    // Check the password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       sendError(
@@ -244,10 +245,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Générer le token JWT
+    // Generate the JWT
     const token = generateToken(user.id, user.email);
 
-    // Préparer les données utilisateur pour la réponse
+    // Prepare the user data for the response
     const userData = {
       id: user.id,
       email: user.email,
@@ -255,13 +256,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       createdAt: user.createdAt,
     };
 
-    // Envoyer la réponse
+    // Send the response
     sendSuccess(res, "Connexion réussie", {
       user: userData,
       token,
     });
   } catch (error) {
-    console.error("Erreur lors de la connexion:", error);
+    console.error("Login failed:", error);
     sendServerError(res, "Erreur lors de la connexion");
   }
 };
@@ -270,13 +271,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
  * @swagger
  * /auth/profile:
  *   get:
- *     summary: Récupérer le profil de l'utilisateur connecté
- *     tags: [Authentification]
+ *     summary: Get the profile of the logged-in user
+ *     tags: [Authentication]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Profil utilisateur récupéré avec succès
+ *         description: User profile retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -287,7 +288,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
  *                     data:
  *                       $ref: '#/components/schemas/User'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
@@ -298,8 +299,8 @@ export const getProfile = async (
   res: Response
 ): Promise<void> => {
   try {
-    // L'utilisateur est déjà disponible grâce au middleware d'authentification
-    const user = (req as any).user;
+    // The user was already set by the authentication middleware
+    const user = (req as AuthRequest).user;
 
     if (!user) {
       sendError(res, "Utilisateur non trouvé", "USER_NOT_FOUND", 404);
@@ -308,13 +309,13 @@ export const getProfile = async (
 
     sendSuccess(res, "Profil récupéré avec succès", { user });
   } catch (error) {
-    console.error("Erreur lors de la récupération du profil:", error);
+    console.error("Failed to get the profile:", error);
     sendServerError(res, "Erreur lors de la récupération du profil");
   }
 };
 
 /**
- * Mettre à jour le profil de l'utilisateur connecté
+ * Update the profile of the logged-in user
  * PUT /auth/profile
  */
 export const updateProfile = async (
@@ -330,7 +331,7 @@ export const updateProfile = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateUpdateProfileData({ name, email });
     if (validationErrors.length > 0) {
       sendValidationError(
@@ -341,7 +342,7 @@ export const updateProfile = async (
       return;
     }
 
-    // Vérifier si l'email est déjà utilisé par un autre utilisateur
+    // Check whether another user already has this email
     if (email && email.toLowerCase() !== authReq.user.email.toLowerCase()) {
       const existingUser = await prisma.user.findUnique({
         where: { email: email.toLowerCase() },
@@ -358,8 +359,8 @@ export const updateProfile = async (
       }
     }
 
-    // Préparer les données de mise à jour
-    const updateData: any = {};
+    // Prepare the update data
+    const updateData: Prisma.UserUpdateInput = {};
     if (name !== undefined) {
       updateData.name = name.trim() || null;
     }
@@ -367,7 +368,7 @@ export const updateProfile = async (
       updateData.email = email.toLowerCase();
     }
 
-    // Mettre à jour l'utilisateur
+    // Update the user
     const updatedUser = await prisma.user.update({
       where: { id: authReq.user.id },
       data: updateData,
@@ -382,13 +383,13 @@ export const updateProfile = async (
 
     sendSuccess(res, "Profil mis à jour avec succès", { user: updatedUser });
   } catch (error) {
-    console.error("Erreur lors de la mise à jour du profil:", error);
+    console.error("Failed to update the profile:", error);
     sendServerError(res, "Erreur lors de la mise à jour du profil");
   }
 };
 
 /**
- * Mettre à jour le mot de passe de l'utilisateur connecté
+ * Update the password of the logged-in user
  * PUT /auth/password
  */
 export const updatePassword = async (
@@ -404,7 +405,7 @@ export const updatePassword = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateUpdatePasswordData({
       currentPassword,
       newPassword,
@@ -418,7 +419,7 @@ export const updatePassword = async (
       return;
     }
 
-    // Récupérer l'utilisateur avec son mot de passe actuel
+    // Get the user with their current password
     const user = await prisma.user.findUnique({
       where: { id: authReq.user.id },
     });
@@ -428,7 +429,7 @@ export const updatePassword = async (
       return;
     }
 
-    // Vérifier le mot de passe actuel
+    // Check the current password
     const isCurrentPasswordValid = await bcrypt.compare(
       currentPassword,
       user.password
@@ -443,11 +444,11 @@ export const updatePassword = async (
       return;
     }
 
-    // Hasher le nouveau mot de passe
+    // Hash the new password
     const saltRounds = 12;
     const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
-    // Mettre à jour le mot de passe
+    // Update the password
     await prisma.user.update({
       where: { id: authReq.user.id },
       data: { password: hashedNewPassword },
@@ -455,7 +456,7 @@ export const updatePassword = async (
 
     sendSuccess(res, "Mot de passe mis à jour avec succès");
   } catch (error) {
-    console.error("Erreur lors de la mise à jour du mot de passe:", error);
+    console.error("Failed to update the password:", error);
     sendServerError(res, "Erreur lors de la mise à jour du mot de passe");
   }
 };

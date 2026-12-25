@@ -4,12 +4,12 @@ const options = {
   definition: {
     openapi: "3.0.0",
     info: {
-      title: "API Gestionnaire de Projets",
+      title: "Project Management API",
       version: "1.0.0",
       description:
-        "API REST pour la gestion de projets, tâches et commentaires avec authentification JWT",
+        "REST API to manage projects, tasks and comments, with JWT authentication",
       contact: {
-        name: "Support API",
+        name: "API support",
         email: "support@example.com",
       },
       license: {
@@ -20,11 +20,11 @@ const options = {
     servers: [
       {
         url: "http://localhost:8000",
-        description: "Serveur de développement",
+        description: "Development server",
       },
       {
         url: "https://api.example.com",
-        description: "Serveur de production",
+        description: "Production server",
       },
     ],
     components: {
@@ -33,7 +33,7 @@ const options = {
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
-          description: "Token JWT obtenu lors de la connexion",
+          description: "JWT obtained at login",
         },
       },
       schemas: {
@@ -42,26 +42,26 @@ const options = {
           properties: {
             id: {
               type: "string",
-              description: "ID unique de l'utilisateur",
+              description: "Unique user ID",
             },
             email: {
               type: "string",
               format: "email",
-              description: "Email de l'utilisateur",
+              description: "User email",
             },
             name: {
               type: "string",
-              description: "Nom de l'utilisateur",
+              description: "User name",
             },
             createdAt: {
               type: "string",
               format: "date-time",
-              description: "Date de création du compte",
+              description: "Account creation date",
             },
             updatedAt: {
               type: "string",
               format: "date-time",
-              description: "Date de dernière modification",
+              description: "Last update date",
             },
           },
           required: ["id", "email"],
@@ -71,19 +71,19 @@ const options = {
           properties: {
             id: {
               type: "string",
-              description: "ID unique du projet",
+              description: "Unique project ID",
             },
             name: {
               type: "string",
-              description: "Nom du projet",
+              description: "Project name",
             },
             description: {
               type: "string",
-              description: "Description du projet",
+              description: "Project description",
             },
             ownerId: {
               type: "string",
-              description: "ID du propriétaire du projet",
+              description: "Project owner ID",
             },
             owner: {
               $ref: "#/components/schemas/User",
@@ -114,7 +114,7 @@ const options = {
             role: {
               type: "string",
               enum: ["OWNER", "ADMIN", "CONTRIBUTOR"],
-              description: "Rôle de l'utilisateur dans le projet",
+              description: "User role in the project",
             },
             user: {
               $ref: "#/components/schemas/User",
@@ -130,38 +130,38 @@ const options = {
           properties: {
             id: {
               type: "string",
-              description: "ID unique de la tâche",
+              description: "Unique task ID",
             },
             title: {
               type: "string",
-              description: "Titre de la tâche",
+              description: "Task title",
             },
             description: {
               type: "string",
-              description: "Description de la tâche",
+              description: "Task description",
             },
             status: {
               type: "string",
               enum: ["TODO", "IN_PROGRESS", "DONE", "CANCELLED"],
-              description: "Statut de la tâche",
+              description: "Task status",
             },
             priority: {
               type: "string",
               enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
-              description: "Priorité de la tâche",
+              description: "Task priority",
             },
             dueDate: {
               type: "string",
               format: "date-time",
-              description: "Date d'échéance de la tâche",
+              description: "Task due date",
             },
             projectId: {
               type: "string",
-              description: "ID du projet associé",
+              description: "ID of the project",
             },
             creatorId: {
               type: "string",
-              description: "ID du créateur de la tâche",
+              description: "Task creator ID",
             },
             assignees: {
               type: "array",
@@ -219,19 +219,19 @@ const options = {
           properties: {
             id: {
               type: "string",
-              description: "ID unique du commentaire",
+              description: "Unique comment ID",
             },
             content: {
               type: "string",
-              description: "Contenu du commentaire",
+              description: "Comment content",
             },
             taskId: {
               type: "string",
-              description: "ID de la tâche associée",
+              description: "ID of the task",
             },
             authorId: {
               type: "string",
-              description: "ID de l'auteur du commentaire",
+              description: "Comment author ID",
             },
             author: {
               $ref: "#/components/schemas/User",
@@ -256,11 +256,11 @@ const options = {
             },
             message: {
               type: "string",
-              description: "Message d'erreur",
+              description: "Error message",
             },
             error: {
               type: "string",
-              description: "Code d'erreur",
+              description: "Error code",
             },
             details: {
               type: "array",
@@ -287,11 +287,11 @@ const options = {
             },
             message: {
               type: "string",
-              description: "Message de succès",
+              description: "Success message",
             },
             data: {
               type: "object",
-              description: "Données de la réponse",
+              description: "Response data",
             },
           },
         },

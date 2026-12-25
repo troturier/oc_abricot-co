@@ -1,11 +1,23 @@
+import { Prisma } from "@prisma/client";
 import { Role } from "../types";
 import prisma from "../lib/prisma";
 
 /**
- * Vérifie si un utilisateur a accès à un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur a accès, false sinon
+ * Prisma filter of the projects a user can access (as owner or member)
+ * @param userId - User ID
+ * @returns The filter to use on the projects
+ */
+export const accessibleProjectFilter = (
+  userId: string
+): Prisma.ProjectWhereInput => ({
+  OR: [{ ownerId: userId }, { members: { some: { userId } } }],
+});
+
+/**
+ * Checks whether a user has access to a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user has access, false otherwise
  */
 export const hasProjectAccess = async (
   userId: string,
@@ -15,31 +27,22 @@ export const hasProjectAccess = async (
     const project = await prisma.project.findFirst({
       where: {
         id: projectId,
-        OR: [
-          { ownerId: userId },
-          {
-            members: {
-              some: {
-                userId: userId,
-              },
-            },
-          },
-        ],
+        ...accessibleProjectFilter(userId),
       },
     });
 
     return !!project;
   } catch (error) {
-    console.error("Erreur lors de la vérification d'accès au projet:", error);
+    console.error("Failed to check the project access:", error);
     return false;
   }
 };
 
 /**
- * Vérifie si un utilisateur est administrateur d'un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur est admin, false sinon
+ * Checks whether a user is an administrator of a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user is an administrator, false otherwise
  */
 export const isProjectAdmin = async (
   userId: string,
@@ -65,16 +68,16 @@ export const isProjectAdmin = async (
 
     return !!project;
   } catch (error) {
-    console.error("Erreur lors de la vérification des droits d'admin:", error);
+    console.error("Failed to check the administrator rights:", error);
     return false;
   }
 };
 
 /**
- * Vérifie si un utilisateur est propriétaire d'un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur est propriétaire, false sinon
+ * Checks whether a user is the owner of a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user is the owner, false otherwise
  */
 export const isProjectOwner = async (
   userId: string,
@@ -90,16 +93,16 @@ export const isProjectOwner = async (
 
     return !!project;
   } catch (error) {
-    console.error("Erreur lors de la vérification de propriété:", error);
+    console.error("Failed to check the ownership:", error);
     return false;
   }
 };
 
 /**
- * Vérifie si un utilisateur peut créer des tâches dans un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur peut créer des tâches, false sinon
+ * Checks whether a user can create tasks in a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user can create tasks, false otherwise
  */
 export const canCreateTasks = async (
   userId: string,
@@ -109,10 +112,10 @@ export const canCreateTasks = async (
 };
 
 /**
- * Vérifie si un utilisateur peut modifier/supprimer des tâches dans un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur peut modifier des tâches, false sinon
+ * Checks whether a user can edit/delete tasks in a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user can edit tasks, false otherwise
  */
 export const canModifyTasks = async (
   userId: string,
@@ -122,10 +125,10 @@ export const canModifyTasks = async (
 };
 
 /**
- * Vérifie si un utilisateur peut modifier un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur peut modifier le projet, false sinon
+ * Checks whether a user can edit a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user can edit the project, false otherwise
  */
 export const canModifyProject = async (
   userId: string,
@@ -135,10 +138,10 @@ export const canModifyProject = async (
 };
 
 /**
- * Vérifie si un utilisateur peut supprimer un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns true si l'utilisateur peut supprimer le projet, false sinon
+ * Checks whether a user can delete a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns true if the user can delete the project, false otherwise
  */
 export const canDeleteProject = async (
   userId: string,
@@ -148,23 +151,23 @@ export const canDeleteProject = async (
 };
 
 /**
- * Récupère le rôle d'un utilisateur dans un projet
- * @param userId - ID de l'utilisateur
- * @param projectId - ID du projet
- * @returns Le rôle de l'utilisateur ou null s'il n'a pas accès
+ * Gets the role of a user in a project
+ * @param userId - User ID
+ * @param projectId - Project ID
+ * @returns The user role, or null without access
  */
 export const getUserProjectRole = async (
   userId: string,
   projectId: string
 ): Promise<Role | null> => {
   try {
-    // Vérifier si l'utilisateur est propriétaire
+    // Check whether the user is the owner
     const isOwner = await isProjectOwner(userId, projectId);
     if (isOwner) {
       return Role.ADMIN;
     }
 
-    // Vérifier le rôle dans les membres
+    // Check the role in the members
     const membership = await prisma.projectMember.findFirst({
       where: {
         userId: userId,
@@ -174,7 +177,7 @@ export const getUserProjectRole = async (
 
     return membership ? (membership.role as Role) : null;
   } catch (error) {
-    console.error("Erreur lors de la récupération du rôle:", error);
+    console.error("Failed to get the role:", error);
     return null;
   }
 };

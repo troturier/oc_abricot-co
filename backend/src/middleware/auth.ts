@@ -1,12 +1,12 @@
 import { Response, NextFunction } from "express";
-import { AuthRequest } from "../types";
+import { AuthRequest, JwtPayload } from "../types";
 import { verifyToken, extractTokenFromHeader } from "../utils/jwt";
-import { sendAuthError } from "../utils/response";
+import { sendAuthError, sendServerError } from "../utils/response";
 import prisma from "../lib/prisma";
 
 /**
- * Middleware d'authentification pour vérifier les tokens JWT
- * Ajoute les informations de l'utilisateur à req.user si l'authentification réussit
+ * Authentication middleware that verifies the JWT
+ * Adds the user information to req.user when the authentication succeeds
  */
 export const authenticateToken = async (
   req: AuthRequest,
@@ -14,7 +14,7 @@ export const authenticateToken = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Extraire le token du header Authorization
+    // Extract the token from the Authorization header
     const authHeader = req.headers.authorization;
     const token = extractTokenFromHeader(authHeader);
 
@@ -23,10 +23,19 @@ export const authenticateToken = async (
       return;
     }
 
-    // Vérifier et décoder le token
-    const decoded = verifyToken(token);
+    // Verify and decode the token
+    let decoded: JwtPayload;
+    try {
+      decoded = verifyToken(token);
+    } catch (error) {
+      sendAuthError(
+        res,
+        error instanceof Error ? error.message : "Token invalide"
+      );
+      return;
+    }
 
-    // Récupérer l'utilisateur depuis la base de données
+    // Get the user from the database
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: {
@@ -41,7 +50,7 @@ export const authenticateToken = async (
       return;
     }
 
-    // Ajouter les informations de l'utilisateur à la requête
+    // Add the user information to the request
     req.user = {
       id: user.id,
       email: user.email,
@@ -49,57 +58,8 @@ export const authenticateToken = async (
     };
     next();
   } catch (error) {
-    console.error("Erreur d'authentification:", error);
-
-    if (error instanceof Error) {
-      sendAuthError(res, error.message);
-    } else {
-      sendAuthError(res, "Erreur d'authentification");
-    }
-  }
-};
-
-/**
- * Middleware optionnel d'authentification
- * Ne bloque pas la requête si l'utilisateur n'est pas authentifié
- * Ajoute req.user si l'authentification réussit
- */
-export const optionalAuth = async (
-  req: AuthRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const authHeader = req.headers.authorization;
-    const token = extractTokenFromHeader(authHeader);
-
-    if (!token) {
-      next();
-      return;
-    }
-
-    const decoded = verifyToken(token);
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-      },
-    });
-
-    if (user) {
-      req.user = {
-        id: user.id,
-        email: user.email,
-        name: user.name || undefined,
-      };
-    }
-
-    next();
-  } catch (error) {
-    // En cas d'erreur, on continue sans authentification
-    console.warn("Erreur d'authentification optionnelle:", error);
-    next();
+    console.error("Authentication error:", error);
+    // Not a 401: the token may be valid, and the cause must not leak to the client.
+    sendServerError(res);
   }
 };

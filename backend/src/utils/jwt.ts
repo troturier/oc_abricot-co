@@ -2,10 +2,10 @@ import jwt, { SignOptions } from "jsonwebtoken";
 import { JwtPayload } from "../types";
 
 /**
- * Génère un token JWT pour un utilisateur
- * @param userId - L'ID de l'utilisateur
- * @param email - L'email de l'utilisateur
- * @returns Le token JWT généré
+ * Generates a JWT for a user
+ * @param userId - The user ID
+ * @param email - The user email
+ * @returns The generated JWT
  */
 export const generateToken = (userId: string, email: string): string => {
   const payload: JwtPayload = {
@@ -14,20 +14,20 @@ export const generateToken = (userId: string, email: string): string => {
   };
 
   const secret = process.env.JWT_SECRET;
-  const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
+  const expiresIn = (process.env.JWT_EXPIRES_IN ||
+    "7d") as SignOptions["expiresIn"];
 
   if (!secret) {
     throw new Error("JWT_SECRET is not defined in environment variables");
   }
 
-  // @ts-ignore - Ignorer l'erreur TypeScript pour jwt.sign
   return jwt.sign(payload, secret, { expiresIn });
 };
 
 /**
- * Vérifie et décode un token JWT
- * @param token - Le token JWT à vérifier
- * @returns Le payload décodé du token
+ * Verifies and decodes a JWT
+ * @param token - The JWT to verify
+ * @returns The decoded token payload
  */
 export const verifyToken = (token: string): JwtPayload => {
   const secret = process.env.JWT_SECRET;
@@ -51,9 +51,9 @@ export const verifyToken = (token: string): JwtPayload => {
 };
 
 /**
- * Extrait le token du header Authorization
- * @param authHeader - Le header Authorization
- * @returns Le token extrait ou null
+ * Extracts the token from the Authorization header
+ * @param authHeader - The Authorization header
+ * @returns The extracted token, or null
  */
 export const extractTokenFromHeader = (
   authHeader: string | undefined

@@ -1,12 +1,12 @@
 import { Response } from "express";
-import { ApiResponse } from "../types";
+import { ApiResponse, ValidationError } from "../types";
 
 /**
- * Envoie une réponse de succès
- * @param res - L'objet Response d'Express
- * @param message - Le message de succès
- * @param data - Les données à envoyer
- * @param statusCode - Le code de statut HTTP (défaut: 200)
+ * Sends a success response
+ * @param res - The Express Response object
+ * @param message - The success message
+ * @param data - The data to send
+ * @param statusCode - The HTTP status code (default: 200)
  */
 export const sendSuccess = <T>(
   res: Response,
@@ -24,11 +24,11 @@ export const sendSuccess = <T>(
 };
 
 /**
- * Envoie une réponse d'erreur
- * @param res - L'objet Response d'Express
- * @param message - Le message d'erreur
- * @param error - Le détail de l'erreur
- * @param statusCode - Le code de statut HTTP (défaut: 400)
+ * Sends an error response
+ * @param res - The Express Response object
+ * @param message - The error message
+ * @param error - The error detail
+ * @param statusCode - The HTTP status code (default: 400)
  */
 export const sendError = (
   res: Response,
@@ -46,15 +46,15 @@ export const sendError = (
 };
 
 /**
- * Envoie une réponse de validation d'erreur
- * @param res - L'objet Response d'Express
- * @param message - Le message d'erreur
- * @param errors - Les erreurs de validation
+ * Sends a validation error response
+ * @param res - The Express Response object
+ * @param message - The error message
+ * @param errors - The validation errors
  */
 export const sendValidationError = (
   res: Response,
   message: string,
-  errors: any[]
+  errors: ValidationError[]
 ): void => {
   const response: ApiResponse = {
     success: false,
@@ -67,10 +67,10 @@ export const sendValidationError = (
 };
 
 /**
- * Envoie une réponse d'erreur serveur interne
- * @param res - L'objet Response d'Express
- * @param message - Le message d'erreur
- * @param error - Le détail de l'erreur
+ * Sends an internal server error response
+ * @param res - The Express Response object
+ * @param message - The error message
+ * @param error - The error detail
  */
 export const sendServerError = (
   res: Response,
@@ -81,9 +81,9 @@ export const sendServerError = (
 };
 
 /**
- * Envoie une réponse d'erreur d'authentification
- * @param res - L'objet Response d'Express
- * @param message - Le message d'erreur
+ * Sends an authentication error response
+ * @param res - The Express Response object
+ * @param message - The error message
  */
 export const sendAuthError = (
   res: Response,

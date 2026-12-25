@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import prisma from "../src/lib/prisma";
 
-// Types pour les données de test
+// Test data types
 interface SeedUser {
   email: string;
   name: string;
@@ -30,7 +30,7 @@ interface SeedComment {
   authorId: string;
 }
 
-// Données de test
+// Test data
 const users: SeedUser[] = [
   { email: "alice@example.com", name: "Alice Martin", password: "P@ssword123" },
   { email: "bob@example.com", name: "Bob Dupont", password: "P@ssword123" },
@@ -114,7 +114,7 @@ const projects: SeedProject[] = [
 ];
 
 const tasks: SeedTask[] = [
-  // Projet E-commerce
+  // E-commerce project
   {
     title: "Conception de la base de données",
     description:
@@ -165,7 +165,7 @@ const tasks: SeedTask[] = [
     assignees: ["david@example.com", "caroline@example.com"],
   },
 
-  // Projet RH
+  // HR project
   {
     title: "Module de gestion des congés",
     description:
@@ -197,7 +197,7 @@ const tasks: SeedTask[] = [
     assignees: ["emma@example.com"],
   },
 
-  // Projet Fitness
+  // Fitness project
   {
     title: "Design de l'interface mobile",
     description: "Créer les maquettes et prototypes pour l'application mobile.",
@@ -228,7 +228,7 @@ const tasks: SeedTask[] = [
     assignees: ["henri@example.com"],
   },
 
-  // Projet Formation
+  // Training project
   {
     title: "Système de gestion des cours",
     description:
@@ -260,7 +260,7 @@ const tasks: SeedTask[] = [
     assignees: ["alice@example.com"],
   },
 
-  // Projet Analytics
+  // Analytics project
   {
     title: "Architecture des données",
     description:
@@ -294,7 +294,7 @@ const tasks: SeedTask[] = [
 ];
 
 const comments: SeedComment[] = [
-  // Commentaires pour différentes tâches
+  // Comments for various tasks
   {
     content:
       "Base de données créée avec succès. Toutes les tables sont en place et les relations sont correctes.",
@@ -410,11 +410,11 @@ const comments: SeedComment[] = [
 ];
 
 async function seed() {
-  console.log("🌱 Début du seeding de la base de données...");
+  console.log("🌱 Seeding the database...");
 
   try {
-    // Nettoyer la base de données
-    console.log("🧹 Nettoyage de la base de données...");
+    // Clean the database
+    console.log("🧹 Cleaning the database...");
     await prisma.comment.deleteMany();
     await prisma.taskAssignee.deleteMany();
     await prisma.task.deleteMany();
@@ -422,8 +422,8 @@ async function seed() {
     await prisma.project.deleteMany();
     await prisma.user.deleteMany();
 
-    // Créer les utilisateurs
-    console.log("👥 Création des utilisateurs...");
+    // Create the users
+    console.log("👥 Creating the users...");
     const createdUsers: { [email: string]: string } = {};
 
     for (const userData of users) {
@@ -436,18 +436,18 @@ async function seed() {
         },
       });
       createdUsers[userData.email] = user.id;
-      console.log(`✅ Utilisateur créé: ${userData.name} (${userData.email})`);
+      console.log(`✅ User created: ${userData.name} (${userData.email})`);
     }
 
-    // Créer les projets
-    console.log("📁 Création des projets...");
+    // Create the projects
+    console.log("📁 Creating the projects...");
     const createdProjects: { [name: string]: string } = {};
 
     for (const projectData of projects) {
       const ownerId = createdUsers[projectData.ownerEmail];
       if (!ownerId) {
         throw new Error(
-          `Owner introuvable pour le projet ${projectData.name}: ${projectData.ownerEmail}`
+          `Owner not found for project ${projectData.name}: ${projectData.ownerEmail}`
         );
       }
 
@@ -460,10 +460,10 @@ async function seed() {
       });
       createdProjects[projectData.name] = project.id;
       console.log(
-        `✅ Projet créé: ${projectData.name} (owner: ${projectData.ownerEmail})`
+        `✅ Project created: ${projectData.name} (owner: ${projectData.ownerEmail})`
       );
 
-      // Ajouter les contributeurs
+      // Add the contributors
       for (const contributorEmail of projectData.contributors) {
         if (createdUsers[contributorEmail]) {
           await prisma.projectMember.create({
@@ -473,24 +473,24 @@ async function seed() {
               role: "CONTRIBUTOR",
             },
           });
-          console.log(`  👤 Contributeur ajouté: ${contributorEmail}`);
+          console.log(`  👤 Contributor added: ${contributorEmail}`);
         }
       }
     }
 
-    // Créer les tâches
-    console.log("📋 Création des tâches...");
+    // Create the tasks
+    console.log("📋 Creating the tasks...");
     let taskIndex = 0;
 
     for (const taskData of tasks) {
       const projectId = createdProjects[taskData.projectName];
       if (!projectId) {
         throw new Error(
-          `Projet introuvable pour la tâche "${taskData.title}": ${taskData.projectName}`
+          `Project not found for task "${taskData.title}": ${taskData.projectName}`
         );
       }
 
-      // Le créateur de la tâche est l'owner du projet
+      // The task creator is the project owner
       const projectData = projects.find((p) => p.name === taskData.projectName);
       const creatorId = createdUsers[projectData!.ownerEmail];
 
@@ -505,9 +505,9 @@ async function seed() {
           creatorId,
         },
       });
-      console.log(`✅ Tâche créée: ${taskData.title}`);
+      console.log(`✅ Task created: ${taskData.title}`);
 
-      // Assigner les utilisateurs
+      // Assign the users
       for (const assigneeEmail of taskData.assignees) {
         if (createdUsers[assigneeEmail]) {
           await prisma.taskAssignee.create({
@@ -516,17 +516,17 @@ async function seed() {
               taskId: task.id,
             },
           });
-          console.log(`  👤 Assigné: ${assigneeEmail}`);
+          console.log(`  👤 Assigned: ${assigneeEmail}`);
         }
       }
 
-      // Ajouter des commentaires
-      const commentCount = Math.floor(Math.random() * 3) + 1; // 1 à 3 commentaires par tâche
+      // Add comments
+      const commentCount = Math.floor(Math.random() * 3) + 1; // 1 to 3 comments per task
       for (let i = 0; i < commentCount; i++) {
         const commentIndex = (taskIndex * commentCount + i) % comments.length;
         const commentData = comments[commentIndex];
 
-        // Sélectionner un auteur aléatoire parmi les assignés ou l'owner du projet
+        // Pick a random author among the assignees and the project owner
         const possibleAuthors = [...taskData.assignees, projectData!.ownerEmail];
         const authorEmail =
           possibleAuthors[Math.floor(Math.random() * possibleAuthors.length)];
@@ -539,34 +539,34 @@ async function seed() {
               taskId: task.id,
             },
           });
-          console.log(`  💬 Commentaire ajouté par ${authorEmail}`);
+          console.log(`  💬 Comment added by ${authorEmail}`);
         }
       }
 
       taskIndex++;
     }
 
-    console.log("🎉 Seeding terminé avec succès !");
-    console.log(`📊 Résumé:`);
-    console.log(`  - ${users.length} utilisateurs créés`);
-    console.log(`  - ${projects.length} projets créés`);
-    console.log(`  - ${tasks.length} tâches créées`);
-    console.log(`  - ${comments.length} commentaires disponibles`);
+    console.log("🎉 Seeding completed successfully!");
+    console.log(`📊 Summary:`);
+    console.log(`  - ${users.length} users created`);
+    console.log(`  - ${projects.length} projects created`);
+    console.log(`  - ${tasks.length} tasks created`);
+    console.log(`  - ${comments.length} comments available`);
   } catch (error) {
-    console.error("❌ Erreur lors du seeding:", error);
+    console.error("❌ Seeding failed:", error);
     throw error;
   } finally {
     await prisma.$disconnect();
   }
 }
 
-// Exécuter le seeding
+// Run the seeding
 seed()
   .then(() => {
-    console.log("✅ Script de seeding exécuté avec succès");
+    console.log("✅ Seeding script completed successfully");
     process.exit(0);
   })
   .catch((error) => {
-    console.error("❌ Erreur lors de l'exécution du script:", error);
+    console.error("❌ Script failed:", error);
     process.exit(1);
   });

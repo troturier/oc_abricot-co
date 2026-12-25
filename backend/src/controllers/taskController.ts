@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
 import { CreateTaskRequest, UpdateTaskRequest, AuthRequest } from "../types";
 import {
@@ -24,7 +25,7 @@ import {
 import { getTaskComments } from "../utils/taskComments";
 
 /**
- * Créer une nouvelle tâche
+ * Create a new task
  * POST /projects/:id/tasks
  */
 export const createTask = async (
@@ -52,7 +53,7 @@ export const createTask = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateCreateTaskData({
       title,
       description,
@@ -69,14 +70,14 @@ export const createTask = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier que le projet existe
+    // Check that the project exists
     const project = await prisma.project.findUnique({
       where: { id: projectId },
     });
@@ -86,7 +87,7 @@ export const createTask = async (
       return;
     }
 
-    // Vérifier les permissions pour créer des tâches
+    // Check the permission to create tasks
     const canCreate = await canCreateTasks(authReq.user.id, projectId);
     if (!canCreate) {
       sendError(
@@ -98,7 +99,7 @@ export const createTask = async (
       return;
     }
 
-    // Vérifier que tous les utilisateurs assignés sont membres du projet
+    // Check that every assigned user is a member of the project
     if (assigneeIds && assigneeIds.length > 0) {
       const areValidMembers = await validateProjectMembers(
         projectId,
@@ -115,7 +116,7 @@ export const createTask = async (
       }
     }
 
-    // Créer la tâche
+    // Create the task
     const taskData = {
       title: title.trim(),
       description: description?.trim() || null,
@@ -129,12 +130,12 @@ export const createTask = async (
       data: taskData,
     });
 
-    // Ajouter les assignations si fournies
+    // Add the assignments, if provided
     if (assigneeIds && assigneeIds.length > 0) {
       await updateTaskAssignments(task.id, assigneeIds);
     }
 
-    // Récupérer la tâche complète avec les relations
+    // Get the full task with its relations
     const taskWithRelations = await prisma.task.findUnique({
       where: { id: task.id },
       include: {
@@ -164,7 +165,7 @@ export const createTask = async (
       return;
     }
 
-    // Ajouter les assignations et commentaires manuellement
+    // Add the assignments and comments
     const assignees = await getTaskAssignments(task.id);
     const comments = await getTaskComments(task.id);
 
@@ -176,7 +177,7 @@ export const createTask = async (
 
     sendSuccess(res, "Tâche créée avec succès", { task: taskResponse }, 201);
   } catch (error) {
-    console.error("Erreur lors de la création de la tâche:", error);
+    console.error("Failed to create the task:", error);
     sendServerError(res, "Erreur lors de la création de la tâche");
   }
 };
@@ -185,9 +186,9 @@ export const createTask = async (
  * @swagger
  * /projects/{id}/tasks:
  *   get:
- *     summary: Récupérer toutes les tâches d'un projet
- *     description: Retourne la liste complète des tâches associées à un projet spécifique, incluant les détails du créateur, les assignations et les commentaires
- *     tags: [Projets]
+ *     summary: Get every task of a project
+ *     description: Returns every task of a given project, including the creator details, the assignments and the comments
+ *     tags: [Projects]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -196,11 +197,11 @@ export const createTask = async (
  *         required: true
  *         schema:
  *           type: string
- *         description: ID du projet
+ *         description: Project ID
  *         example: "clm123abc456"
  *     responses:
  *       200:
- *         description: Tâches récupérées avec succès
+ *         description: Tasks retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -216,19 +217,19 @@ export const createTask = async (
  *                           items:
  *                             $ref: '#/components/schemas/Task'
  *       401:
- *         description: Non authentifié
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       403:
- *         description: Accès refusé - L'utilisateur n'a pas accès à ce projet
+ *         description: Access denied - The user does not have access to this project
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       500:
- *         description: Erreur serveur
+ *         description: Server error
  *         content:
  *           application/json:
  *             schema:
@@ -244,7 +245,7 @@ export const getTasks = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
@@ -271,7 +272,7 @@ export const getTasks = async (req: Request, res: Response): Promise<void> => {
       orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
     });
 
-    // Ajouter les assignations et commentaires pour chaque tâche
+    // Add the assignments and comments to each task
     const tasksWithAssignments = await Promise.all(
       tasks.map(async (task) => {
         const assignees = await getTaskAssignments(task.id);
@@ -288,13 +289,13 @@ export const getTasks = async (req: Request, res: Response): Promise<void> => {
       tasks: tasksWithAssignments,
     });
   } catch (error) {
-    console.error("Erreur lors de la récupération des tâches:", error);
+    console.error("Failed to get the tasks:", error);
     sendServerError(res, "Erreur lors de la récupération des tâches");
   }
 };
 
 /**
- * Récupérer une tâche spécifique
+ * Get a single task
  * GET /projects/:id/tasks/:taskId
  */
 export const getTask = async (req: Request, res: Response): Promise<void> => {
@@ -308,7 +309,7 @@ export const getTask = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
@@ -342,7 +343,7 @@ export const getTask = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Ajouter les assignations et commentaires
+    // Add the assignments and comments
     const assignees = await getTaskAssignments(task.id);
     const comments = await getTaskComments(task.id);
 
@@ -356,13 +357,13 @@ export const getTask = async (req: Request, res: Response): Promise<void> => {
       task: taskWithAssignments,
     });
   } catch (error) {
-    console.error("Erreur lors de la récupération de la tâche:", error);
+    console.error("Failed to get the task:", error);
     sendServerError(res, "Erreur lors de la récupération de la tâche");
   }
 };
 
 /**
- * Mettre à jour une tâche
+ * Update a task
  * PUT /projects/:id/tasks/:taskId
  */
 export const updateTask = async (
@@ -387,7 +388,7 @@ export const updateTask = async (
       return;
     }
 
-    // Validation des données
+    // Validate the data
     const validationErrors = validateUpdateTaskData({
       title,
       description,
@@ -405,14 +406,14 @@ export const updateTask = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier les permissions pour modifier des tâches
+    // Check the permission to edit tasks
     const canModify = await canModifyTasks(authReq.user.id, projectId);
     if (!canModify) {
       sendError(
@@ -424,7 +425,7 @@ export const updateTask = async (
       return;
     }
 
-    // Vérifier que la tâche existe
+    // Check that the task exists
     const existingTask = await prisma.task.findFirst({
       where: {
         id: taskId,
@@ -437,7 +438,7 @@ export const updateTask = async (
       return;
     }
 
-    // Vérifier que tous les utilisateurs assignés sont membres du projet
+    // Check that every assigned user is a member of the project
     if (assigneeIds && assigneeIds.length > 0) {
       const areValidMembers = await validateProjectMembers(
         projectId,
@@ -454,8 +455,8 @@ export const updateTask = async (
       }
     }
 
-    // Préparer les données de mise à jour
-    const updateData: any = {};
+    // Prepare the update data
+    const updateData: Prisma.TaskUpdateInput = {};
     if (title !== undefined) {
       updateData.title = title.trim();
     }
@@ -472,7 +473,7 @@ export const updateTask = async (
       updateData.dueDate = dueDate ? new Date(dueDate) : null;
     }
 
-    // Mettre à jour la tâche
+    // Update the task
     const updatedTask = await prisma.task.update({
       where: { id: taskId },
       data: updateData,
@@ -493,12 +494,12 @@ export const updateTask = async (
       },
     });
 
-    // Mettre à jour les assignations si fournies
+    // Update the assignments, if provided
     if (assigneeIds !== undefined) {
       await updateTaskAssignments(taskId, assigneeIds);
     }
 
-    // Récupérer la tâche avec les assignations et commentaires
+    // Get the task with its assignments and comments
     const assignees = await getTaskAssignments(taskId);
     const comments = await getTaskComments(taskId);
     const taskWithAssignments = {
@@ -511,13 +512,13 @@ export const updateTask = async (
       task: taskWithAssignments,
     });
   } catch (error) {
-    console.error("Erreur lors de la mise à jour de la tâche:", error);
+    console.error("Failed to update the task:", error);
     sendServerError(res, "Erreur lors de la mise à jour de la tâche");
   }
 };
 
 /**
- * Supprimer une tâche
+ * Delete a task
  * DELETE /projects/:id/tasks/:taskId
  */
 export const deleteTask = async (
@@ -534,14 +535,14 @@ export const deleteTask = async (
       return;
     }
 
-    // Vérifier l'accès au projet
+    // Check the access to the project
     const hasAccess = await hasProjectAccess(authReq.user.id, projectId);
     if (!hasAccess) {
       sendError(res, "Accès refusé au projet", "FORBIDDEN", 403);
       return;
     }
 
-    // Vérifier les permissions pour modifier des tâches
+    // Check the permission to edit tasks
     const canModify = await canModifyTasks(authReq.user.id, projectId);
     if (!canModify) {
       sendError(
@@ -553,7 +554,7 @@ export const deleteTask = async (
       return;
     }
 
-    // Vérifier que la tâche existe
+    // Check that the task exists
     const existingTask = await prisma.task.findFirst({
       where: {
         id: taskId,
@@ -566,14 +567,14 @@ export const deleteTask = async (
       return;
     }
 
-    // Supprimer la tâche
+    // Delete the task
     await prisma.task.delete({
       where: { id: taskId },
     });
 
     sendSuccess(res, "Tâche supprimée avec succès");
   } catch (error) {
-    console.error("Erreur lors de la suppression de la tâche:", error);
+    console.error("Failed to delete the task:", error);
     sendServerError(res, "Erreur lors de la suppression de la tâche");
   }
 };

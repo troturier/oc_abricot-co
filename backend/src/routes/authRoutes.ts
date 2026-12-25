@@ -12,7 +12,7 @@ const router = Router();
 
 /**
  * @route   POST /auth/register
- * @desc    Inscription d'un nouvel utilisateur
+ * @desc    Register a new user
  * @access  Public
  * @body    { email: string, password: string, name?: string }
  */
@@ -20,7 +20,7 @@ router.post("/register", register);
 
 /**
  * @route   POST /auth/login
- * @desc    Connexion d'un utilisateur
+ * @desc    Log a user in
  * @access  Public
  * @body    { email: string, password: string }
  */
@@ -28,16 +28,16 @@ router.post("/login", login);
 
 /**
  * @route   GET /auth/profile
- * @desc    Récupérer le profil de l'utilisateur connecté
- * @access  Private (nécessite un token JWT valide)
+ * @desc    Get the profile of the logged-in user
+ * @access  Private (requires a valid JWT)
  * @header  Authorization: Bearer <token>
  */
 router.get("/profile", authenticateToken, getProfile);
 
 /**
  * @route   PUT /auth/profile
- * @desc    Mettre à jour le profil de l'utilisateur connecté
- * @access  Private (nécessite un token JWT valide)
+ * @desc    Update the profile of the logged-in user
+ * @access  Private (requires a valid JWT)
  * @header  Authorization: Bearer <token>
  * @body    { name?: string, email?: string }
  */
@@ -45,8 +45,8 @@ router.put("/profile", authenticateToken, updateProfile);
 
 /**
  * @route   PUT /auth/password
- * @desc    Mettre à jour le mot de passe de l'utilisateur connecté
- * @access  Private (nécessite un token JWT valide)
+ * @desc    Update the password of the logged-in user
+ * @access  Private (requires a valid JWT)
  * @header  Authorization: Bearer <token>
  * @body    { currentPassword: string, newPassword: string }
  */

@@ -1,9 +1,9 @@
 import prisma from "../lib/prisma";
 
 /**
- * Récupère les commentaires d'une tâche avec les détails des auteurs
- * @param taskId - ID de la tâche
- * @returns Les commentaires avec les détails des auteurs
+ * Gets the comments of a task with the author details
+ * @param taskId - Task ID
+ * @returns The comments with the author details
  */
 export const getTaskComments = async (taskId: string) => {
   const comments = await prisma.comment.findMany({

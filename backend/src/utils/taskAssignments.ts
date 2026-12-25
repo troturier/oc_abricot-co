@@ -1,16 +1,17 @@
 import prisma from "../lib/prisma";
 
 /**
- * Vérifie si les utilisateurs sont membres du projet (owner inclus)
- * @param projectId - ID du projet
- * @param userIds - IDs des utilisateurs à vérifier
- * @returns true si tous les utilisateurs sont membres ou owner, false sinon
+ * Checks that the users are members of the project (owner included)
+ * @param projectId - Project ID
+ * @param userIds - IDs of the users to check
+ * @returns true if every user is a member or the owner, false otherwise
  */
 export const validateProjectMembers = async (
   projectId: string,
   userIds: string[]
 ): Promise<boolean> => {
-  if (userIds.length === 0) return true;
+  const uniqueIds = [...new Set(userIds)];
+  if (uniqueIds.length === 0) return true;
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -19,7 +20,7 @@ export const validateProjectMembers = async (
 
   if (!project) return false;
 
-  const remainingIds = userIds.filter((id) => id !== project.ownerId);
+  const remainingIds = uniqueIds.filter((id) => id !== project.ownerId);
   if (remainingIds.length === 0) return true;
 
   const projectMembers = await prisma.projectMember.findMany({
@@ -33,34 +34,32 @@ export const validateProjectMembers = async (
 };
 
 /**
- * Met à jour les assignations d'une tâche
- * @param taskId - ID de la tâche
- * @param assigneeIds - IDs des utilisateurs à assigner
+ * Updates the assignments of a task
+ * @param taskId - Task ID
+ * @param assigneeIds - IDs of the users to assign
  */
 export const updateTaskAssignments = async (
   taskId: string,
   assigneeIds: string[]
 ): Promise<void> => {
-  // Supprimer toutes les assignations existantes
-  await prisma.taskAssignee.deleteMany({
-    where: { taskId },
-  });
-
-  // Ajouter les nouvelles assignations
-  if (assigneeIds.length > 0) {
-    await prisma.taskAssignee.createMany({
-      data: assigneeIds.map((userId) => ({
+  // Replaced in one transaction: a failure must not leave the task unassigned.
+  await prisma.$transaction([
+    prisma.taskAssignee.deleteMany({
+      where: { taskId },
+    }),
+    prisma.taskAssignee.createMany({
+      data: [...new Set(assigneeIds)].map((userId) => ({
         taskId,
         userId,
       })),
-    });
-  }
+    }),
+  ]);
 };
 
 /**
- * Récupère les assignations d'une tâche avec les détails des utilisateurs
- * @param taskId - ID de la tâche
- * @returns Les assignations avec les détails des utilisateurs
+ * Gets the assignments of a task with the user details
+ * @param taskId - Task ID
+ * @returns The assignments with the user details
  */
 export const getTaskAssignments = async (taskId: string) => {
   const assignees = await prisma.taskAssignee.findMany({

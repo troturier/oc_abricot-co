@@ -8,16 +8,16 @@ import {
 
 const router = express.Router();
 
-// Toutes les routes du tableau de bord nécessitent une authentification
+// Every dashboard route requires authentication
 router.use(authenticateToken);
 
-// Récupérer les tâches assignées à l'utilisateur connecté
+// Get the tasks assigned to the logged-in user
 router.get("/assigned-tasks", getAssignedTasks);
 
-// Récupérer les projets avec tâches assignées
+// Get the projects with assigned tasks
 router.get("/projects-with-tasks", getProjectsWithTasks);
 
-// Récupérer les statistiques du tableau de bord
+// Get the dashboard statistics
 router.get("/stats", getDashboardStats);
 
 export default router;
