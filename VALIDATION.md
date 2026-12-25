@@ -4,8 +4,9 @@ This document lists, step by step, what was checked to make sure each step of th
 done, and how to re-run the checks. Every automated check can be replayed at any time to detect
 regressions (see [Re-running everything](#re-running-everything)).
 
-Last full run: **2026-11-23** — lint ✅, typecheck ✅, Prettier ✅, 91 unit/integration tests ✅,
-28 end-to-end tests ✅, AI quality evaluation with the real Mistral model ✅ (3/3), WAVE ✅ (0 error).
+Last full run: **2026-12-25** — lint ✅, typecheck ✅, Prettier ✅, 98 unit/integration tests ✅,
+30 end-to-end tests ✅, AI quality evaluation with the real Mistral model ✅ (3/3). WAVE ✅ (0 error)
+was last run on 2026-11-23.
 
 Legend: ✅ verified · ⏳ pending · ⚠️ deviation, explained.
 
@@ -62,9 +63,9 @@ and a fresh build.
 | `npm run lint`           | ESLint (Next.js core-web-vitals + TypeScript rules, includes `jsx-a11y` rules)                                                                                                     | ~5 s              |
 | `npm run typecheck`      | TypeScript strict mode, typed routes                                                                                                                                               | ~10 s             |
 | `npm run format:check`   | Prettier                                                                                                                                                                           | ~3 s              |
-| `npm test`               | 91 Vitest tests: `unit` project (jsdom) + `integration` project (Node, MSW-mocked backend)                                                                                         | ~3 s              |
+| `npm test`               | 98 Vitest tests: `unit` project (jsdom) + `integration` project (Node, MSW-mocked backend)                                                                                         | ~3 s              |
 | `npm run test:coverage`  | Same with V8 coverage report in `coverage/`                                                                                                                                        | ~5 s              |
-| `npm run test:e2e`       | 28 Playwright tests: starts the **real backend** on a fresh seeded SQLite database (`backend/prisma/e2e.sqlite`, port 8010) and a **production build** of the frontend (port 3010) | ~1 min with build |
+| `npm run test:e2e`       | 30 Playwright tests: starts the **real backend** on a fresh seeded SQLite database (`backend/prisma/e2e.sqlite`, port 8010) and a **production build** of the frontend (port 3010) | ~1 min with build |
 | `npm run test:ai`        | Prompt quality evaluation on the **real Mistral API** (skipped without `MISTRAL_API_KEY`)                                                                                          | ~30 s             |
 
 The end-to-end tests never touch the development database and can run while `npm run dev` is up (different ports).
@@ -96,7 +97,7 @@ Findings from the backend analysis, handled in the frontend:
 - There is no password reset route → "Mot de passe oublié ?" explains how to recover the account instead of being a dead link.
 - The backend CORS settings are irrelevant: the browser never calls the backend directly (see step 4).
 
-Automated regression check: every end-to-end test runs against this backend, started from scratch by `frontend/e2e/start-backend.sh` (migrations + seed on a throw-away database).
+Automated regression check: every end-to-end test runs against this backend, started from scratch by `frontend/e2e/start-backend.mjs` (migrations + seed on a throw-away database).
 
 ---
 
@@ -183,8 +184,9 @@ Design:
 2. The token is stored in an **httpOnly, SameSite=Lax cookie** (`Secure` in production), whose lifetime equals the token expiry. No `localStorage`.
 3. `proxy.ts` makes an **optimistic** check (a non-expired cookie exists) and redirects to `/login?from=…`.
 4. The **Data Access Layer** (`lib/auth/dal.ts`, `server-only`) sends the token to the backend, which verifies its signature on every call. A rejected token (401) goes through `/api/auth/session-expired`, which deletes the cookie.
-5. Post-login redirect only accepts in-app paths (no open redirect).
+5. Post-login redirect only accepts in-app paths (no open redirect, including `/\t/evil.example` style paths that browsers normalize).
 6. Server errors are logged on the server and replaced by a generic message in the UI.
+7. Login attempts are limited to 10 per minute and per email (in memory, per server process).
 
 | Check                                                                                                          | Result                                                       |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -197,6 +199,8 @@ Design:
 | Already used email → backend message                                                                           | ✅ integration                                               |
 | Change name + password (current password required) → logout → old password refused → new password accepted     | ✅ e2e `auth.spec.ts`, integration `account-actions.test.ts` |
 | Backend rejects the token (401) → session reset route                                                          | ✅ integration `account-actions.test.ts`                     |
+| Wrong current password on the account page → error shown, the user stays logged in                             | ✅ integration `account-actions.test.ts`, e2e `auth.spec.ts` |
+| More than 10 login attempts per minute → refused                                                               | ✅ integration `auth-actions.test.ts`                        |
 | Logout deletes the cookie                                                                                      | ✅ integration + e2e                                         |
 | Seed accounts usable (`alice@example.com` … with `P@ssword123`)                                                | ✅ e2e setup logs in as Alice and Bob                        |
 
@@ -218,6 +222,7 @@ Design:
 | Edit a project and add/remove contributors (administrators only)                                                                             | e2e (admin edits, contributor sees no "Modifier"), integration (diff add/remove, backend 403 surfaced) | ✅     |
 | Delete a project (owner)                                                                                                                     | integration                                                                                            | ✅     |
 | Projects overview with progression, team, owner                                                                                              | screenshot review + e2e a11y                                                                           | ✅     |
+| A removed contributor loses the project, its tasks and their assignments                                                                     | e2e `projects-tasks.spec.ts`                                                                           |
 | Non-member cannot open a project (404)                                                                                                       | e2e (Caroline on Alice's project)                                                                      | ✅     |
 | Create a task (title, description, due date, assignees, status)                                                                              | e2e + integration (status applied after creation)                                                      | ✅     |
 | Edit a task, change its status                                                                                                               | e2e                                                                                                    | ✅     |
@@ -265,13 +270,14 @@ project page back button at x=44), cards, tags, chips, modals (598 px, padding 7
 | Check                                                                                                                                                     | Result                                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Mobile viewport (Pixel 7): no horizontal scroll on every page, navigation usable (icon tabs with hidden labels), auth photo hidden, modals fit the screen | ✅ e2e `responsive.spec.ts`                      |
+| 320 px wide viewport (WCAG 1.4.10 Reflow): no horizontal scroll                                                                                           | ✅ e2e `responsive.spec.ts`                      |
 | Tablet (768 px): no horizontal scroll on the kanban and projects pages, 2-column project grid, stacked kanban columns                                     | ✅ Playwright screenshots reviewed on 2026-11-23 |
 
 ### No error in the console
 
 | Check                                                                                               | Result   |
 | --------------------------------------------------------------------------------------------------- | -------- |
-| Every end-to-end test fails if the browser logs a console error or throws (fixture `consoleErrors`) | ✅ 28/28 |
+| Every end-to-end test fails if the browser logs a console error or throws (fixture `consoleErrors`) | ✅ 30/30 |
 
 ---
 
@@ -284,7 +290,7 @@ Pipeline (`frontend/src/lib/ai/`, called by the `generateTasks` Server Action):
 
 1. **Access control**: the project and its tasks are loaded with the user's token → a non-member gets the backend 403.
 2. **Retrieval (LlamaIndex.TS)**: each existing task becomes a `Document`, embedded with `mistral-embed` into an in-memory `VectorStoreIndex`; the 6 tasks closest to the request are retrieved. Embeddings are cached in memory to avoid re-embedding unchanged tasks.
-3. **Augmentation**: system prompt (JSON-only answer, French, no duplicates of existing tasks, anti prompt-injection rule) + project + retrieved tasks + request.
+3. **Augmentation**: system prompt (written in English: JSON-only answer, titles and descriptions in French, no duplicates of existing tasks, anti prompt-injection rule) + project + retrieved tasks + request.
 4. **Generation**: `mistral-small-latest` (temperature 0.3) through `@llamaindex/mistral`.
 5. **Validation**: JSON extracted and validated with zod (titles, descriptions, priority, max 8, duplicates removed); one retry on invalid output.
 6. **Review**: the modal shows the list; the user deletes, edits, adds tasks or sends another prompt (results are appended).
